@@ -1,5 +1,6 @@
 import { assessForgeChecks, buildForgePlan, forgeContext, type ForgeOptions, type ForgePlan, type ForgeVerification } from "../shared/forge";
 import { githubTools } from "./github-tools";
+import { discoverHunterTools, type FunctionTool } from "./hunter-tools";
 import { DEFAULT_VILLA_ID, getVillaSystemContext } from "./agent-villa";
 import {
   cacheEnabled,
@@ -339,7 +340,7 @@ function providerRegistry(allowHuggingFace: boolean): ProviderRoute[] {
 async function callWithProviderChain(
   fetcher: typeof fetch,
   messages: ApiMessage[],
-  tools?: typeof githubTools,
+  tools?: FunctionTool[],
   options: ProviderCallOptions & {
     allowHuggingFace?: boolean;
     beforeFallback?: () => Promise<boolean>;
@@ -436,7 +437,7 @@ async function runProviderChain(
   registry: ProviderRoute[],
   fetcher: typeof fetch,
   messages: ApiMessage[],
-  tools: typeof githubTools | undefined,
+  tools: FunctionTool[] | undefined,
   options: ProviderCallOptions & {
     allowHuggingFace?: boolean;
     beforeFallback?: () => Promise<boolean>;
@@ -710,7 +711,7 @@ async function callProvider(
   key: string,
   model: string,
   messages: ApiMessage[],
-  tools?: typeof githubTools,
+  tools?: FunctionTool[],
   options: ProviderCallOptions = {}
 ) {
   let response: Response;
@@ -1018,6 +1019,13 @@ async function runGitHubToolLoop(
     withGitHub: true,
     elite: profile.elite,
   });
+  // Optional stateless Hunter tools are restricted to an administrator's workshop turn.
+  // Elite repository missions retain their existing GitHub-only action budget.
+  const hunterTools = !profile.elite && input.mode === "workshop" &&
+    deps.authorization?.administrator && hunterConfig()
+    ? await discoverHunterTools(fetcher) : null;
+  const availableTools = [...githubTools, ...(hunterTools?.tools ?? [])];
+  let hunterActions = 0;
   let actions = 0;
   let selectedModel = "openrouter/free";
   let selectedProvider: Provider = "openrouter";
@@ -1033,7 +1041,7 @@ async function runGitHubToolLoop(
     const { completion, provider } = await callWithProviderChain(
       fetcher,
       messages,
-      githubTools,
+      availableTools,
       {
         onEvent: deps.onEvent,
         maxTokens: profile.maxTokens,
@@ -1079,7 +1087,7 @@ async function runGitHubToolLoop(
         provider: selectedProvider,
         model: selectedModel,
         attempts: round + 1,
-        githubActions: actions,
+        githubActions: actions - hunterActions,
         completed: profile.elite ? pullRequestOpened : true,
         pullRequestOpened,
         pullRequest,
@@ -1103,6 +1111,19 @@ async function runGitHubToolLoop(
       } else {
         try {
           const args = JSON.parse(call.function.arguments || "{}");
+          if (call.function.name.startsWith("hunter_")) {
+            if (!hunterTools || provider !== HUNTER ||
+                !hunterTools.tools.some(t => t.function.name === call.function.name)) {
+              throw new Error("Hunter-Werkzeug nicht autorisiert.");
+            }
+            if (deps.beforeFallback && !(await deps.beforeFallback())) throw new Error("Werkzeugrunde gestoppt.");
+            actions += 1;
+            hunterActions += 1;
+            deps.onEvent?.(`Hunter-Werkzeug ${actions}/${profile.maxActions}: ${call.function.name}`);
+            result = await hunterTools.execute(call.function.name, args);
+            messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result).slice(0, 18_000) });
+            continue;
+          }
           // Sprint 043 — Werkzeug-Permissions: jedes Werkzeug wird VOR der
           // Ausführung autorisiert (fail-closed, auch für unbekannte Namen).
           const authorization = authorizeGitHubTool(
@@ -1208,7 +1229,7 @@ async function runGitHubToolLoop(
         provider: selectedProvider,
         model: selectedModel,
         attempts: round + 1,
-        githubActions: actions,
+        githubActions: actions - hunterActions,
         completed: profile.elite ? pullRequestOpened : true,
         pullRequestOpened,
         pullRequest,
