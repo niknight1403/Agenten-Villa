@@ -1,4 +1,4 @@
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { offlineBannerMessage, useOnlineStatus } from "../hooks/useOnlineStatus";
 import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
@@ -767,6 +767,8 @@ export default function Home() {
           </button>
         )}
       </header>
+
+      {isWorkshop && <details><summary>Werkzeug-Schmiede</summary>{createElement("villa-projekt-check")}</details>}
 
       {searchOpen && screen === "villas" && (
         <div className="search-strip">
