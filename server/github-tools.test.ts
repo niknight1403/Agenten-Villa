@@ -49,3 +49,12 @@ describe("GitHub repository tool boundary", () => {
     await expect(executeGitHubTool("github_repo_overview", {}, { token: "" })).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
   });
 });
+
+it("reports declared scripts when the workshop reads a package manifest", async () => {
+  const pkg = JSON.stringify({ scripts: { build: "vite build", "test:ui": "vitest", start: "vite" } });
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(repoResponse()).mockResolvedValueOnce(
+    Response.json({ type: "file", path: "package.json", encoding: "base64", content: Buffer.from(pkg).toString("base64"), size: pkg.length })
+  );
+  const response = await executeGitHubTool("github_read_file", { path: "package.json" }, { token: "test", fetcher });
+  expect(response.result).toMatchObject({ projectCheck: { ok: true, scripts: ["build", "test:ui"] } });
+});
