@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import "../orbit-secondary.css";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -185,6 +186,19 @@ export default function DotWorkspace() {
   );
   const data = snapshot.isFetchedAfterMount ? snapshot.data : undefined;
   const forbidden = snapshot.error?.data?.code === "FORBIDDEN";
+  const hasWorkspace = Boolean(data) && !forbidden;
+
+  useEffect(() => {
+    // Hub deep links can arrive before GitHub data inserts the target section.
+    // Key this on availability, so background snapshot polling never jumps scroll.
+    if (!hasWorkspace) return;
+    const hash = window.location.hash;
+    if (hash !== "#dot-builds" && hash !== "#dot-packs") return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hasWorkspace]);
   const devUrl = externalLink(data?.computer.url ?? null, true);
   const dashboardUrl = externalLink(data?.computer.dashboardUrl ?? null);
   const sourceUrl =
@@ -207,18 +221,23 @@ export default function DotWorkspace() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
+    <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
       <div className="mx-auto max-w-6xl">
         <a className={quietLink} href="/">
           <ArrowLeft size={16} aria-hidden="true" /> Agenten-Villa
         </a>
-        <header className="mt-4 rounded-3xl border border-cyan-900 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950 p-5 sm:p-8">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-cyan-200">
-            <Code2 size={17} aria-hidden="true" /> DOT DESK
+        <header className="orbit-secondary-heading mt-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <img className="orbit-app-mark" src="/icons/orbit-skyline.png" width={52} height={52} alt="" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-cyan-200">
+                <Code2 size={17} aria-hidden="true" /> DOT DESK
+              </div>
+              <h1 className="mt-1 break-words text-2xl font-bold tracking-tight sm:text-4xl">
+                Entwicklungsbereich
+              </h1>
+            </div>
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            Entwicklungsbereich
-          </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-200 sm:text-base">
             Computer öffnen, Projektstand prüfen und Web- und Android-Builds am
             selben Commit verfolgen.
@@ -464,7 +483,7 @@ export default function DotWorkspace() {
               <div className="mt-2 flex flex-wrap gap-1">
                 {devUrl && (
                   <a
-                    className={quietLink}
+                    className={`${quietLink} orbit-secondary-action`}
                     href={devUrl}
                     target="_blank"
                     rel="noopener noreferrer"

@@ -1,6 +1,6 @@
+import "../orbit-secondary.css";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { LogIn } from "lucide-react";
 import { APP_BUILD, APP_VERSION, COOKIE_NAME } from "@shared/const";
 import { fetchWithResilience } from "@/lib/cold-start";
 
@@ -117,7 +117,7 @@ export default function Auth() {
     <main className="auth-shell">
       <section className="auth-stack" aria-labelledby="auth-title">
         <header className="auth-heading">
-          <div className="brand-icon" aria-hidden="true"><LogIn size={20} strokeWidth={1.8} /></div>
+          <img className="brand-icon orbit-app-mark" src="/icons/orbit-skyline.png" width={80} height={80} alt="" />
           <h1 id="auth-title">Willkommen zurück</h1>
           <p>Melde dich mit deinem Google-Konto an</p>
         </header>
@@ -146,7 +146,7 @@ export default function Auth() {
             <p className="form-notice" role="status">Details: {errorDetail}</p>
           )}
         </div>
-        <a href="/demo" className="mt-4 inline-block text-sm text-cyan-300 underline">Projekt-Demo anfragen</a>
+        <a href="/demo" className="orbit-auth-demo mt-4 inline-block text-sm underline">Projekt-Demo anfragen</a>
       </section>
       <p className="auth-version">App-Version {APP_VERSION} (Build {APP_BUILD})</p>
       <span className="sr-only">Agenten-Villa Pro</span>

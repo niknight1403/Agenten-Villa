@@ -1,8 +1,8 @@
+import "../orbit-secondary.css";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   ArrowLeft,
-  Bot,
   CheckCircle2,
   Loader2,
   LockKeyhole,
@@ -232,7 +232,7 @@ export default function Controller() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 grid place-items-center">
+      <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 grid place-items-center">
         <Loader2 className="animate-spin" aria-label="Lade Controller" />
       </main>
     );
@@ -240,7 +240,7 @@ export default function Controller() {
 
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
+      <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
         <section className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
           <LockKeyhole className="mx-auto mb-4 text-amber-400" size={40} />
           <h1 className="text-2xl font-semibold">Mastervillage Controller</h1>
@@ -248,7 +248,7 @@ export default function Controller() {
             Melde dich an, um den globalen Controller zu öffnen.
           </p>
           <button
-            className="mt-6 rounded-xl bg-blue-500 px-5 py-3 font-medium text-white hover:bg-blue-400"
+            className="orbit-secondary-action mt-6 rounded-xl px-5 py-3 font-medium"
             onClick={() => startLogin()}
           >
             Anmelden
@@ -262,12 +262,12 @@ export default function Controller() {
   // lesbare Karte mit Retry statt einer still deaktivierten Seite.
   if (statusQuery.isError) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
+      <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
         <section className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
           <h1 className="text-2xl font-semibold">Controller-Status nicht verfügbar</h1>
           <p className="mt-3 text-sm text-slate-400">{flowErrorMessage(statusQuery.error)}</p>
           <button
-            className="mt-6 rounded-xl bg-blue-500 px-5 py-3 font-medium text-white hover:bg-blue-400"
+            className="orbit-secondary-action mt-6 rounded-xl px-5 py-3 font-medium"
             onClick={() => statusQuery.refetch()}
           >
             Erneut laden
@@ -279,7 +279,7 @@ export default function Controller() {
 
   if (status && !status.canControl && !status.isAdmin) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
+      <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
         <section className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
           <ShieldCheck className="mx-auto mb-4 text-rose-400" size={40} />
           <h1 className="text-2xl font-semibold">
@@ -302,9 +302,9 @@ export default function Controller() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8">
+    <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8">
       <div className="mx-auto max-w-5xl">
-        <header className="flex flex-col gap-5 border-b border-slate-800 pb-7 sm:flex-row sm:items-center sm:justify-between">
+        <header className="orbit-secondary-heading flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <a
               className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"
@@ -313,7 +313,7 @@ export default function Controller() {
               <ArrowLeft size={16} /> Zur Agenten-Villa
             </a>
             <div className="flex items-center gap-3">
-              <Bot className="text-blue-400" size={30} />
+              <img className="orbit-app-mark" src="/icons/orbit-skyline.png" width={52} height={52} alt="" />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">
                   /core/controller
@@ -362,7 +362,7 @@ export default function Controller() {
               </p>
             </div>
           </div>
-          <span className="rounded-xl bg-violet-500 px-4 py-2 text-center text-sm font-semibold text-white">
+          <span className="orbit-secondary-action rounded-xl px-4 py-2 text-center text-sm font-semibold">
             Mission starten
           </span>
         </a>

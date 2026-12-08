@@ -1,3 +1,4 @@
+import { useSearch } from "wouter";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { offlineBannerMessage, useOnlineStatus } from "../hooks/useOnlineStatus";
 import { Capacitor } from "@capacitor/core";
@@ -205,7 +206,10 @@ export default function Home() {
     onSuccess: () => guardianQuery.refetch(),
   });
 
-  const [screen, setScreen] = useState<Screen>("home");
+  const search = useSearch();
+  const requestedVilla = Number(new URLSearchParams(search).get("villaId") ?? "");
+  const requestedView = new URLSearchParams(search).get("view");
+  const [screen, setScreen] = useState<Screen>(() => requestedView === "villas" ? "villas" : "home");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [newVillaOpen, setNewVillaOpen] = useState(false);
   const [keyDialogOpen, setKeyDialogOpen] = useState(false);
@@ -223,7 +227,17 @@ export default function Home() {
   const [villaIdea, setVillaIdea] = useState("");
   const [villaRepository, setVillaRepository] = useState("");
   const [missionObjective, setMissionObjective] = useState("");
-  const [activeVillaId, setActiveVillaId] = useState<number | null>(null);
+  const [activeVillaId, setActiveVillaId] = useState<number | null>(
+    () => Number.isSafeInteger(requestedVilla) && requestedVilla > 0 ? requestedVilla : null
+  );
+  useEffect(() => {
+    if (Number.isSafeInteger(requestedVilla) && requestedVilla > 0) {
+      setActiveVillaId(requestedVilla);
+      setScreen("home");
+    } else if (requestedView === "villas") {
+      setScreen("villas");
+    }
+  }, [requestedVilla, requestedView]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [allowHuggingFaceFallback, setAllowHuggingFaceFallback] =
     useState(false);
@@ -667,7 +681,7 @@ export default function Home() {
   const offlineBanner = offlineBannerMessage(isOnline, messages.length > 0);
 
   return (
-    <main className={`villa-app theme-${theme}`} data-theme={theme}>
+    <main className={`villa-app orbit-mission-shell theme-${theme}`} data-theme={theme}>
       <header className="app-header">
         <button
           className="icon-button nav-menu"
