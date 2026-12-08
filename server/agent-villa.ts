@@ -26,6 +26,22 @@ export type CapabilityPack = {
 
 export const CAPABILITY_PACKS: readonly CapabilityPack[] = [
   {
+    id: "dot-workspace",
+    name: "DOT Workspace",
+    kind: "developer",
+    description: "Öffnet einen vorhandenen privaten Codespace und zeigt den quittierten Quellstand des verbundenen Projekts.",
+    enabledByDefault: true,
+    administratorOnly: true,
+  },
+  {
+    id: "dot-build-evidence",
+    name: "Build-Nachweise",
+    kind: "tool",
+    description: "Zeigt echte Web- und Android-Buildläufe, Prüfschritte und verifizierte Downloads am ausgewählten Commit.",
+    enabledByDefault: true,
+    administratorOnly: true,
+  },
+  {
     id: "villaforge-mission-planner",
     name: "VillaForge Missionsplanung",
     kind: "feature",

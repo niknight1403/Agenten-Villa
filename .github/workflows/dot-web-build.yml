@@ -1,0 +1,66 @@
+name: DOT Web Build
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dot-web-build-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Build and verify static web artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Match the SHA shown in the DOT workspace, not a synthetic merge.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build static web client
+        run: pnpm exec vite build
+
+      - name: Verify static output and record checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/public/index.html
+          grep -q '<script' dist/public/index.html
+          # Refuse symlinks, special files, and hidden files (except the
+          # repository's empty directory marker, removed before packaging).
+          if [ -n "$(find dist/public -mindepth 1 \( \( -name '.*' ! \( -name '.gitkeep' -type f -size 0 \) \) -o \( ! -type d -a ! -type f \) \) -print -quit)" ]; then
+            echo "Unsafe entry in static web build." >&2
+            exit 1
+          fi
+          mkdir -p dot-web-artifact
+          cp -a dist/public dot-web-artifact/public
+          find dot-web-artifact/public -name .gitkeep -type f -size 0 -delete
+          git rev-parse --verify HEAD > dot-web-artifact/COMMIT_SHA
+          (
+            cd dot-web-artifact
+            find public -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum --check --quiet SHA256SUMS
+          )
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dot-web-build
+          path: dot-web-artifact/
+          if-no-files-found: error
+          retention-days: 7
