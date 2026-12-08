@@ -276,7 +276,7 @@ export default function EliteMission() {
           </button>
         </header>
 
-        <section className="mt-7 grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
+        <section className="orbit-mission-grid mt-7 grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
           <div className="rounded-3xl border border-violet-500/25 bg-slate-900 p-6 shadow-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">

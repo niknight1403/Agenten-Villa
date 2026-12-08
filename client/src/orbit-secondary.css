@@ -128,3 +128,9 @@
   color: #03252a;
   background: #a1f6e5;
 }
+
+/* A native select can otherwise force the mission panel wider than the phone. */
+.orbit-mission-grid > *,
+.orbit-mission-grid fieldset { min-inline-size: 0; }
+.orbit-mission-grid :is(select, input:not([type="checkbox"]), textarea) { max-inline-size: 100%; }
+.orbit-mission-grid select.ml-2 { max-inline-size: calc(100% - .5rem); }
