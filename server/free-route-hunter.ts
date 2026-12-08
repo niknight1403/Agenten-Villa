@@ -113,7 +113,7 @@ export function hunterEvidence(): Evidence {
   };
 }
 
-type Endpoint = "/health" | "/v1/models" | "/v1/capabilities" | "/v1/chat/completions";
+type Endpoint = "/health" | "/v1/models" | "/v1/capabilities" | "/v1/tools" | "/v1/tools/execute" | "/v1/chat/completions";
 export function hunterRequest(
   config: HunterConfig,
   endpoint: Endpoint,
@@ -122,12 +122,13 @@ export function hunterRequest(
   timeoutMs = 12_000
 ): Promise<Response> {
   const chat = endpoint === "/v1/chat/completions";
+  const post = chat || endpoint === "/v1/tools/execute";
   return fetcher(config.base + endpoint, {
-    method: chat ? "POST" : "GET",
+    method: post ? "POST" : "GET",
     headers: {
       Authorization: `Bearer ${config.key}`,
       "X-Route-Hunter-Free-Only": "1",
-      ...(chat ? { "Content-Type": "application/json" } : {}),
+      ...(post ? { "Content-Type": "application/json" } : {}),
     },
     redirect: "error",
     signal: AbortSignal.timeout(timeoutMs),
@@ -139,7 +140,7 @@ export function hunterRequest(
             stream: false,
           }),
         }
-      : {}),
+      : post ? { body: JSON.stringify(payload) } : {}),
   }).then(
     async response => {
       if (chat && [401, 402, 403, 429, 503].includes(response.status)) {
