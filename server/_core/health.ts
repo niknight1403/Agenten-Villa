@@ -13,6 +13,7 @@ import { activeRouteFromConfig, PROVIDER_KEY_ENV } from "../active-route";
 import type { ControllerState } from "../controller";
 import { HUNTER, hunterConfig, hunterLocalFallback, hunterEvidence, hunterSelected } from "../free-route-hunter";
 import { getHaaraStatus } from "../haara";
+import { hunterCapabilityStatus } from "../hunter-capabilities";
 
 /**
  * Minimaler, oeffentlicher Health-Endpoint fuer Render-Checks und Smoke-Tests.
@@ -42,6 +43,7 @@ export type HealthPayload = {
   /** Sprint 076: Konfigurations- und Cooldown-Zusammenfassung der LLM-Anbieter. */
   providers: ProviderHealthSummary[];
   freeRouteHunter?: ReturnType<typeof hunterEvidence>;
+  hunterCapabilities?: ReturnType<typeof hunterCapabilityStatus>;
   /** Sprint 079: Admin-Pin und die Route, die als naechstes bedient. */
   routing: {
     pinned: string | null;
@@ -184,7 +186,7 @@ export function getHealthPayload(): HealthPayload {
     uptimeSec: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     providers: providerSummaries(),
-    ...(hunterSelected() ? { freeRouteHunter: hunterEvidence() } : {}),
+    ...(hunterSelected() ? { freeRouteHunter: hunterEvidence(), hunterCapabilities: hunterCapabilityStatus() } : {}),
     routing: routingSummary(),
     // Sprint 103 — HAARA-Zusammenfassung aus dem letzten Tick (gecacht).
     ...(haaraStatus
