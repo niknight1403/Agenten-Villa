@@ -37,7 +37,7 @@ export async function discoverHunterTools(fetcher: typeof fetch = fetch): Promis
     if (data?.schema_version !== 1 || !Array.isArray(data.tools) || data.tools.length > 100) return null;
     const ids = new Set<string>();
     for (const row of data.tools) {
-      if (row && typeof row.id === "string" && Object.hasOwn(definitions, row.id) && row.cost === 0 && row.free_only === true) ids.add(row.id);
+      if (row && typeof row.id === "string" && Object.prototype.hasOwnProperty.call(definitions, row.id) && row.cost === 0 && row.free_only === true) ids.add(row.id);
     }
     if (!same(hunterConfig(), config) || !ids.size) return null;
     return {
