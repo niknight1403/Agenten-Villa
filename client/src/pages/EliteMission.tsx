@@ -48,6 +48,7 @@ export default function EliteMission() {
 
   const statusQuery = trpc.agent.status.useQuery(undefined, {
     enabled: isAuthenticated,
+    refetchInterval: query => query.state.data?.freeRouteHunter ? 15_000 : false,
     refetchOnWindowFocus: true,
   });
   const controlMutation = trpc.agent.setState.useMutation({
@@ -69,10 +70,10 @@ export default function EliteMission() {
   });
   const pendingRun = runsQuery.data?.find(run => run.idempotencyKey === pendingMissionKey.current?.key);
   const running = status?.state === "RUNNING";
-  const ready =
-    running &&
-    Boolean(status?.providers.openrouter || status?.providers.groq || status?.providers.gemini) &&
-    Boolean(status?.github?.configured);
+  const modelReady = status?.freeRouteHunter
+    ? status.freeRouteHunter.status === "ready" || status.providers.ollama
+    : Boolean(status?.providers.ollama || status?.providers.openrouter || status?.providers.groq || status?.providers.gemini);
+  const ready = running && modelReady && Boolean(status?.github?.configured);
 
   async function submitMission(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -356,9 +357,18 @@ export default function EliteMission() {
               </div>
             )}
 
-            {!status?.providers.openrouter && (
+            {!Object.values(status?.providers ?? {}).some(Boolean) && (
               <p className="mt-4 text-sm text-rose-300">
-                OPENROUTER_API_KEY fehlt.
+                Keine Modellroute konfiguriert.
+              </p>
+            )}
+            {status?.freeRouteHunter && (
+              <p className="mt-4 text-sm text-slate-300" role="status">
+                Free Route Hunter: {status.freeRouteHunter.status === "ready"
+                  ? "Kostenlose Modellantwort geprüft"
+                  : status.freeRouteHunter.status === "unverified"
+                    ? "Modellantwort noch nicht geprüft"
+                    : "Kostenlose Modellroute momentan nicht bestätigt"}
               </p>
             )}
             {!status?.github?.configured && (

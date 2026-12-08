@@ -16,9 +16,11 @@ import {
   ollamaModels,
   openRouterChatUrl,
 } from "./provider-endpoints";
+import { HUNTER, hunterConfig, hunterSelected } from "./free-route-hunter";
 import { guardianChain } from "./provider-guardian";
 
 export type ProviderName =
+  | typeof HUNTER
   | "ollama"
   | "openrouter"
   | "groq"
@@ -46,13 +48,14 @@ export interface ProviderCatalogEntry {
 const STATUSES: readonly ProviderStatus[] = ["active", "maintenance", "retired"];
 
 function statusFromEnv(name: ProviderName, fallback: ProviderStatus): ProviderStatus {
-  const raw = process.env[`PROVIDER_STATUS_${name.toUpperCase()}`]?.trim();
+  const raw = process.env[`PROVIDER_STATUS_${name.toUpperCase().replace(/-/g, "_")}`]?.trim();
   return STATUSES.includes(raw as ProviderStatus) ? (raw as ProviderStatus) : fallback;
 }
 
 /** Das Providerregister — dokumentierte Faehigkeiten und Status je Anbieter. */
 export function listProviderCatalog(): ProviderCatalogEntry[] {
   return [
+    ...(hunterSelected() ? [{ name: HUNTER, status: statusFromEnv(HUNTER, "active"), capabilities: ["chat"] as ProviderCapability[], consentRequired: false, models: () => [hunterConfig()?.model ?? "free"], chatUrl: () => hunterConfig() ? hunterConfig()!.base + "/v1/chat/completions" : "", docsUrl: "https://github.com/niknight1403/Free-Route-hunter" }] : []),
     {
       // Sprint 080 — lokale, kostenfreie Route; nur nutzbar, wenn
       // OLLAMA_BASE_URL gesetzt ist (siehe Agent-Engine-Registry).
@@ -144,6 +147,7 @@ export function fallbackOrder(): ProviderName[] {
       configured.push(known);
     }
   }
+  if (hunterSelected()) return [HUNTER, ...DOCUMENTED_FALLBACK_ORDER];
   if (configured.length === 0) return [...DOCUMENTED_FALLBACK_ORDER];
   return [
     ...configured,

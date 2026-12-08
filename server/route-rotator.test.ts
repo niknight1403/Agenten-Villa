@@ -18,7 +18,7 @@ const degraded: ProviderHealthResult = { status: "invalid", cached: false };
 const unreachable: ProviderHealthResult = { status: "unavailable", cached: false };
 
 function results(map: Partial<Record<RouteName, ProviderHealthResult | null>>): Record<RouteName, ProviderHealthResult | null> {
-  return { ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null, ...map };
+  return { "free-route-hunter": null, ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null, ...map };
 }
 
 describe("API-Routen-Rotator (Sprint 102)", () => {

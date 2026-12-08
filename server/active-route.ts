@@ -10,10 +10,13 @@
 import { fallbackOrder, isProviderActive, type ProviderName } from "./provider-registry";
 import { providerCooldownInfo } from "./provider-cooldown";
 
+import { HUNTER, hunterEvidence, hunterLocalFallback, hunterSelected } from "./free-route-hunter";
+
 /** Env-Name des API-Keys je Anbieter (Key vorhanden = konfiguriert). */
 export const PROVIDER_KEY_ENV: Record<ProviderName, string> = {
   // Sprint 080 — Ollama wird per Base-URL konfiguriert (kein Schluessel
   // noetig); die Eintragung hier bezeichnet "konfiguriert".
+  [HUNTER]: "FREE_ROUTE_HUNTER_BASE_URL",
   ollama: "OLLAMA_BASE_URL",
   openrouter: "OPENROUTER_API_KEY",
   groq: "GROQ_API_KEY",
@@ -30,6 +33,10 @@ export function activeRouteFromConfig(): ProviderName | null {
   // Bewusst identisch zu health.ts activeRouteName(): ein Admin-Pin wird
   // separat als "pinned" gemeldet und veraendert die bediente Route nicht.
   try {
+    if (hunterSelected()) {
+      if (isProviderActive(HUNTER) && hunterEvidence().status === "ready" && !providerCooldownInfo(HUNTER)) return HUNTER;
+      return hunterLocalFallback() && isProviderActive("ollama") && !providerCooldownInfo("ollama") ? "ollama" : null;
+    }
     for (const name of fallbackOrder()) {
       if (!isProviderActive(name)) continue;
       if (!Boolean(process.env[PROVIDER_KEY_ENV[name]]?.trim())) continue;
