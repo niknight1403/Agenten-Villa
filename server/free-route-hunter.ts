@@ -113,7 +113,7 @@ export function hunterEvidence(): Evidence {
   };
 }
 
-type Endpoint = "/health" | "/v1/models" | "/v1/chat/completions";
+type Endpoint = "/health" | "/v1/models" | "/v1/capabilities" | "/v1/chat/completions";
 export function hunterRequest(
   config: HunterConfig,
   endpoint: Endpoint,
