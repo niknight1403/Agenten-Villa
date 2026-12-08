@@ -1,4 +1,5 @@
 import { hunterSelected, verifyHunter, hunterEvidence } from "./free-route-hunter";
+import { syncHunterCapabilities, hunterCapabilityStatus } from "./hunter-capabilities";
 /**
  * Provider-Wächter ("Free-Route Guardian").
  *
@@ -260,6 +261,7 @@ export async function runGuardianCycle(
   if (hunterSelected()) {
     const evidence = await verifyHunter(deps.fetcher);
     const ok = evidence.status === "ready";
+    if (ok) await syncHunterCapabilities(deps.fetcher);
     state.runCount += 1;
     state.lastRunAt = new Date().toISOString();
     state.lastRunDurationMs = Date.now() - started;
@@ -323,7 +325,7 @@ export function getGuardianSnapshot() {
   const configured = freeModels();
   return {
     enabled: state.enabled,
-    ...(hunterSelected() ? { freeRouteHunter: hunterEvidence() } : {}),
+    ...(hunterSelected() ? { freeRouteHunter: hunterEvidence(), hunterCapabilities: hunterCapabilityStatus() } : {}),
     intervalMs: state.intervalMs,
     lastRunAt: state.lastRunAt,
     lastRunDurationMs: state.lastRunDurationMs,
