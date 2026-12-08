@@ -129,3 +129,25 @@ Im Chat-Entwicklungsfenster einer Villa können Administratoren eine **autonome 
 ## Tests
 
 Die Testsuite deckt Provider-Routing (inklusive Fail-Closed bei 429/402), die GitHub-Tool-Schleife mit Branch-/Draft-PR-Regeln, Eingabevalidierung, sichere Fehlermeldungen, Stundenlimits samt Fenster-Reset und Fenster-Restbeträgen, die Villa-Orchestrierung sowie den Villa-Router (CRUD-Validierung, Ownership, Persistenz-Fehler-Mapping) ab. Live-Tests für Provider-Credentials sind markiert und laufen nur mit echten Schlüsseln.
+
+## Zentrales Routing mit Free Route Hunter
+
+Der bestehende [Free Route Hunter](https://github.com/niknight1403/Free-Route-hunter/blob/main/docs/unified-routing.md)
+kann die direkten Modellanbieter ersetzen. Auf dem Server
+`FREE_ROUTE_HUNTER_BASE_URL` (HTTPS, optional mit abschließendem `/v1`) und
+`FREE_ROUTE_HUNTER_API_KEY` (der separat vergebene Router-Schlüssel) im Secret-Store
+setzen. Niemals einen dieser Werte in Client-Code oder Android-Ressourcen schreiben.
+
+Sobald eine der beiden Einstellungen gesetzt ist, bleiben direkte Cloud-Routen
+gesperrt, auch bei ungültiger Konfiguration. Das Gateway erhält bei Liste und
+Chat zusätzlich den Free-only-Header. Nur `free` (Standard) oder `local` sind
+zulässig. Die Villa prüft Health, Modellliste und eine minimale Antwort mit
+Free-Route-Nachweis; ein HTTP-200 allein reicht nicht. Der Status zeigt den
+letzten Nachweis getrennt vom allgemeinen Server-Health. Tool-Aufrufe bleiben
+anbieterabhängig und unterliegen den vorhandenen Freigaben.
+
+Nur für lokale Entwicklung erlaubt `FREE_ROUTE_HUNTER_ALLOW_LOOPBACK_HTTP=1`
+HTTP auf Loopback. Der unabhängige direkte Ollama-Fallback ist standardmäßig
+aus; er ist nur mit `FREE_ROUTE_HUNTER_ALLOW_LOCAL_FALLBACK=1` und einer
+Loopback-Ollama-Adresse zulässig. Keine Prepaid-Reserve. Ohne Hunter-Konfiguration
+bleibt das ursprüngliche Routing unverändert.

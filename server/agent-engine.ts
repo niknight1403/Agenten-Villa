@@ -51,9 +51,11 @@ import { authorizeGitHubTool } from "./tool-permissions";
 import { missionCacheScope, scopedCacheKey } from "./context-isolation";
 import { AgentError, type AgentErrorCode } from "./error-codes";
 import { faultRegistry } from "./fault-injection";
+import { HUNTER, hunterConfig, hunterLocalFallback, hunterRequest, hunterSelected, verifyHunter } from "./free-route-hunter";
 import { GitHubToolError } from "./github-tools";
 
 export type Provider =
+  | typeof HUNTER
   | "ollama"
   | "openrouter"
   | "groq"
@@ -176,6 +178,8 @@ type ProviderCallOptions = {
   timeoutMs?: number;
   /** Sprint 103 — Ollama native /api/chat: RAM-bewusste Optionen (num_ctx, keep_alive). */
   nativeOllama?: boolean;
+  hunter?: boolean;
+  noRedirect?: boolean;
 };
 
 function retryable(status: number) {
@@ -233,7 +237,9 @@ type ProviderRoute = {
 
 /** True, sobald mindestens ein LLM-Anbieter-Secret eingerichtet ist. */
 export function anyModelProviderConfigured(): boolean {
+  if (hunterSelected()) return Boolean(hunterConfig() || hunterLocalFallback());
   return Boolean(
+    process.env.OLLAMA_BASE_URL?.trim() ||
     process.env.OPENROUTER_API_KEY?.trim() ||
       process.env.GROQ_API_KEY?.trim() ||
       process.env.GEMINI_API_KEY?.trim() ||
@@ -243,6 +249,9 @@ export function anyModelProviderConfigured(): boolean {
 
 function providerRegistry(allowHuggingFace: boolean): ProviderRoute[] {
   const routes: ProviderRoute[] = [];
+  const hunter = hunterConfig();
+  if (hunter && isProviderActive(HUNTER))
+    routes.push({ name: HUNTER, key: "", url: "", models: [hunter.model], timeoutMs: 25_000 });
   // Sprint 080 — lokale Ollama-Route (qwen3.6:27b, qwen3-coder:30b,
   // devstral:24b, gemma4:12b): kostenlos auf eigener Hardware, mit eigenem
   // grosszuegigem Zeitlimit, weil lokale 27B-Inferenz Minuten braucht.
@@ -299,6 +308,9 @@ function providerRegistry(allowHuggingFace: boolean): ProviderRoute[] {
   // ein anderer Anbieter nutzbar ist.
   // Sprint 032 — die Reihenfolge kommt verbindlich aus dem Providerregister:
   // konfigurierbar, aber immer deterministisch (siehe fallbackOrder).
+  if (hunterSelected())
+    return routes.filter(route => (route.name === HUNTER || route.name === "ollama" && hunterLocalFallback()) &&
+      isProviderActive(route.name) && !providerInCooldown(route.name));
   const order = fallbackOrder();
   const rank = (name: Provider) => order.indexOf(name);
   const activeRoutes = routes
@@ -475,6 +487,8 @@ async function runProviderChain(
             ...options,
             timeoutMs: route.timeoutMs ?? options.timeoutMs,
             nativeOllama: route.native === true,
+            hunter: route.name === HUNTER,
+            noRedirect: hunterSelected(),
           }
         );
         reportProviderOutcome(
@@ -705,7 +719,17 @@ async function callProvider(
     options.maxToolCalls ?? LIMITS.githubActionsPerTurn;
   const timeoutMs = options.timeoutMs ?? LIMITS.timeoutMs;
   try {
-    response = await fetcher(url, {
+    if (options.hunter) {
+      const config = hunterConfig();
+      if (!config || (await verifyHunter(fetcher)).status !== "ready") {
+        throw new AgentError("UNAVAILABLE", "Free Route Hunter ist nicht für kostenlose Inferenz verifiziert.");
+      }
+      response = await hunterRequest(config, "/v1/chat/completions", fetcher, {
+        messages, max_tokens: maxTokens, temperature: 0.2,
+        ...(tools ? { tools, tool_choice: "auto" } : {}),
+      }, timeoutMs);
+    } else response = await fetcher(url, {
+      ...(options.noRedirect ? { redirect: "error" as const } : {}),
       method: "POST",
       headers: {
         // Sprint 080 — Ollama lokal braucht keinen Schluessel; ein leerer
@@ -745,6 +769,7 @@ async function callProvider(
   } catch (error) {
     // Sprint 033 — Timeouts (AbortSignal.timeout) werden korrekt als
     // TIMEOUT klassifiziert, nicht als allgemeine Unerreichbarkeit.
+    if (error instanceof AgentError) throw error;
     const name = error instanceof Error ? error.name : "";
     if (name === "TimeoutError" || name === "AbortError") {
       throw new AgentError(
@@ -876,7 +901,7 @@ export async function runAgentTurn(
   // einer anderen Mission oder des allgemeinen Chats.
   const key = scopedCacheKey(
     missionCacheScope(validatedInput.missionId),
-    cacheKey(messages)
+    hunterSelected() ? `strict-hunter:${cacheKey(messages)}` : cacheKey(messages)
   );
 
   // Free-Tier-Optimierung 1: identische Anfrage im Cache -> 0 Token.
@@ -1280,11 +1305,14 @@ export function resetProviderChainForTests(): void {
 }
 
 export function configuredProviders() {
+  const legacy = !hunterSelected();
   return {
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
-    groq: Boolean(process.env.GROQ_API_KEY?.trim()),
-    gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
-    huggingface: Boolean(process.env.HF_TOKEN?.trim()),
+    freeRouteHunter: Boolean(hunterConfig()),
+    ollama: legacy ? Boolean(process.env.OLLAMA_BASE_URL?.trim()) : hunterLocalFallback(),
+    openrouter: legacy && Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+    groq: legacy && Boolean(process.env.GROQ_API_KEY?.trim()),
+    gemini: legacy && Boolean(process.env.GEMINI_API_KEY?.trim()),
+    huggingface: legacy && Boolean(process.env.HF_TOKEN?.trim()),
   };
 }
 

@@ -11,6 +11,7 @@ import { providerCooldownInfo } from "../provider-cooldown";
 import { getRouteOverride } from "../route-override";
 import { activeRouteFromConfig, PROVIDER_KEY_ENV } from "../active-route";
 import type { ControllerState } from "../controller";
+import { HUNTER, hunterConfig, hunterLocalFallback, hunterEvidence, hunterSelected } from "../free-route-hunter";
 import { getHaaraStatus } from "../haara";
 
 /**
@@ -40,6 +41,7 @@ export type HealthPayload = {
   };
   /** Sprint 076: Konfigurations- und Cooldown-Zusammenfassung der LLM-Anbieter. */
   providers: ProviderHealthSummary[];
+  freeRouteHunter?: ReturnType<typeof hunterEvidence>;
   /** Sprint 079: Admin-Pin und die Route, die als naechstes bedient. */
   routing: {
     pinned: string | null;
@@ -71,7 +73,7 @@ function providerSummaries(): ProviderHealthSummary[] {
     const info = providerCooldownInfo(name);
     return {
       name,
-      configured: Boolean(process.env[PROVIDER_KEY_ENV[name]]?.trim()),
+      configured: hunterSelected() ? (name === HUNTER ? Boolean(hunterConfig()) : name === "ollama" && hunterLocalFallback()) : Boolean(process.env[PROVIDER_KEY_ENV[name]]?.trim()),
       cooldown: info !== null,
       ...(info
         ? {
@@ -182,6 +184,7 @@ export function getHealthPayload(): HealthPayload {
     uptimeSec: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     providers: providerSummaries(),
+    ...(hunterSelected() ? { freeRouteHunter: hunterEvidence() } : {}),
     routing: routingSummary(),
     // Sprint 103 — HAARA-Zusammenfassung aus dem letzten Tick (gecacht).
     ...(haaraStatus

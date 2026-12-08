@@ -699,7 +699,7 @@ export default function Home() {
               />
               {isWorkshop
                 ? `GitHub · ${statusQuery.data?.github?.configured ? "Repository verbunden" : "Token fehlt"}`
-                : `${activeVilla?.specialty ?? "Neue Villa"} · ${agentRunning ? "Agent läuft" : statusQuery.data?.providers.openrouter ? "Agent gestoppt" : "OpenRouter-Schlüssel fehlt"}`}
+                : `${activeVilla?.specialty ?? "Neue Villa"} · ${agentRunning ? "Agent läuft" : Object.values(statusQuery.data?.providers ?? {}).some(Boolean) ? "Agent gestoppt" : "Keine Modellroute konfiguriert"}`}
             </span>
           </span>
           <ChevronDown className="brand-chevron" size={16} />

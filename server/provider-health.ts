@@ -9,6 +9,7 @@
  * den Anbieter bleiben begrenzt, wiederholte Pruefungen lesen das letzte
  * Ergebnis (cached) statt erneut zu senden.
  */
+import { HUNTER, hunterLocalFallback, hunterSelected, verifyHunter } from "./free-route-hunter";
 import type { ProviderName } from "./provider-registry";
 import { ollamaModelsUrl } from "./provider-endpoints";
 
@@ -37,7 +38,7 @@ type ProbeConfig = {
   headerName: string;
 };
 
-const PROBES: Record<ProviderName, ProbeConfig> = {
+const PROBES: Record<Exclude<ProviderName, typeof HUNTER>, ProbeConfig> = {
   openrouter: {
     // Reiner Schlüssel-Status-Endpunkt; keine Completions, kein Verbrauch.
     url: "https://openrouter.ai/api/v1/key",
@@ -96,6 +97,13 @@ export async function checkProviderHealth(
   name: ProviderName,
   options: ProviderHealthOptions = {}
 ): Promise<ProviderHealthResult> {
+  if (name === HUNTER) {
+    const { status } = await verifyHunter(options.fetcher);
+    return { status: status === "ready" ? "valid" : status === "invalid" ? "invalid" :
+      status === "disabled" || status === "not_configured" ? "not_configured" : "unavailable", cached: false };
+  }
+  if (hunterSelected() && (name !== "ollama" || !hunterLocalFallback()))
+    return { status: "not_configured", cached: false };
   const now = options.now ?? Date.now;
   const minInterval = options.minIntervalMs ?? PROVIDER_HEALTH_MIN_INTERVAL_MS;
   const previous = lastProbe.get(name);
@@ -126,6 +134,7 @@ export async function checkProviderHealth(
         ? { [probe.headerName]: probe.headerName === "Authorization" ? `Bearer ${key}` : key }
         : undefined,
       signal: AbortSignal.timeout(PROVIDER_HEALTH_TIMEOUT_MS),
+      ...(hunterSelected() ? { redirect: "error" as const } : {}),
     });
     if (response.status === 200) status = "valid";
     else if (response.status === 401 || response.status === 403)

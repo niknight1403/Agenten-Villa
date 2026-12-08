@@ -66,6 +66,7 @@ export const agentResultSchema = z
     provider: z.enum([
       // Sprint 080 — ollama: lokale, kostenlose Route.
       "ollama",
+      "free-route-hunter",
       "openrouter",
       "groq",
       "gemini",

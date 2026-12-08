@@ -14,6 +14,7 @@
  * Rangfolge probiert. Der Administrator kann eine Route pinnen.
  */
 
+import { HUNTER } from "./free-route-hunter";
 import { checkProviderHealth, type ProviderHealthResult } from "./provider-health";
 import type { ProviderName } from "./provider-registry";
 import { setRegisteredProviderOrder } from "./_core/llm-router";
@@ -27,10 +28,12 @@ export const ROUTE_PRIORITY: readonly RouteName[] = [
   "groq",
   "gemini",
   "huggingface",
+  HUNTER,
 ] as const;
 
 /** Alle Routen sind kostenlos; Ollama ist zusaetzlich unbegrenzt. */
 export const ROUTE_PROFILE: Record<RouteName, { cost: "unlimited" | "free"; note: string }> = {
+  [HUNTER]: { cost: "free", note: "Zentrales Gateway; Prepaid für Villa-Anfragen gesperrt." },
   ollama: { cost: "unlimited", note: "Eigener Host (Oracle Always Free) — keine Token-Abrechnung, keine Rate-Limits." },
   openrouter: { cost: "free", note: "Freie Modelle mit Tageskontingent." },
   groq: { cost: "free", note: "Freies Kontingent mit Rate-Limits." },
@@ -48,14 +51,14 @@ type RotatorState = {
 };
 
 const state: RotatorState = {
-  lastResults: { ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null },
+  lastResults: { [HUNTER]: null, ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null },
   activeRoute: null,
   pinnedRoute: null,
   lastTickAt: 0,
 };
 
 export function resetRouteRotatorForTests(): void {
-  state.lastResults = { ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null };
+  state.lastResults = { [HUNTER]: null, ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null };
   state.activeRoute = null;
   state.pinnedRoute = null;
   state.lastTickAt = 0;
@@ -102,7 +105,7 @@ export function rankRoutes(
     const priority = ROUTE_PRIORITY.indexOf(route);
     // Admin-Pin siegt — aber nur, wenn die Route ueberhaupt konfiguriert ist.
     if (pinnedRoute === route && status !== "not_configured") return 0;
-    if (status === "ok") return 10 + priority;
+    if (status === "ok") return route === HUNTER ? 9 : 10 + priority;
     if (status !== "not_configured") return 30 + priority; // unbrauchbar, aber konfiguriert
     return 40 + priority; // not_configured zuletzt
   };
@@ -117,7 +120,7 @@ export function pickActiveRoute(
   const ranked = rankRoutes(results, pinnedRoute);
   const first = ranked.find((route) => {
     const result = results[route];
-    return result !== null && result.status !== "not_configured";
+    return result !== null && (route === HUNTER ? result.status === "valid" : result.status !== "not_configured");
   });
   return first ?? null;
 }
@@ -143,7 +146,7 @@ export async function runRotationTick(options: RotationTickOptions = {}): Promis
   if (at - state.lastTickAt < minInterval) return getRotationStatus();
 
   const results: Record<RouteName, ProviderHealthResult | null> = {
-    ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null,
+    [HUNTER]: null, ollama: null, openrouter: null, groq: null, gemini: null, huggingface: null,
   };
   if (!options.offline) {
     for (const route of ROUTE_PRIORITY) {

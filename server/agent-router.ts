@@ -1,3 +1,4 @@
+import { hunterEvidence, hunterSelected } from "./free-route-hunter";
 import { buildForgePlan, forgeOptionsSchema } from "../shared/forge";
 import { workforceDirective } from "../shared/villa-workforce";
 import { TRPCError } from "@trpc/server";
@@ -618,6 +619,7 @@ export const agentRouter = router({
       canControl: ROLE_RANK[role] >= ROLE_RANK.operator,
       systemPrompt: activePrompt(),
       providers: configuredProviders(),
+      ...(hunterSelected() ? { freeRouteHunter: hunterEvidence() } : {}),
       github: {
         configured: Boolean(process.env.GITHUB_TOKEN?.trim()),
         repository: GITHUB_REPOSITORY,

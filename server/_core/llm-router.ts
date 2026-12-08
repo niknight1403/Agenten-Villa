@@ -8,6 +8,8 @@
 // als Provider-Hooks (buildUrl, quiet) modelliert, nicht als
 // hartkodierte Namen im Fallback-Loop.
 
+import { hunterConfig, hunterLocalFallback, hunterRequest, hunterSelected, verifyHunter } from "../free-route-hunter";
+import { providerInCooldown, markProviderFailure } from "../provider-cooldown";
 import { ENV } from "./env";
 
 export interface LLMProvider {
@@ -159,7 +161,7 @@ const FAILOVER_STATUS = [402, 429, 503];
 
 function isAvailable(p: LLMProvider): boolean {
   const key = p.apiKey();
-  if (!key) return false;
+  if (!key && p.name !== "ollama") return false;
   if (p.isEnabled && !p.isEnabled()) return false;
   const until = COOLDOWNS.get(p.name) ?? 0;
   return Date.now() > until;
@@ -174,7 +176,24 @@ export async function fetchWithFallback(
   payload: Record<string, unknown>,
   init: { method: string; headers: Record<string, string>; body: string }
 ): Promise<Response> {
-  const available = registeredProviders.filter(isAvailable);
+  const strict = hunterSelected();
+  if (strict && hunterConfig() && !providerInCooldown("free-route-hunter")) {
+    const config = hunterConfig()!;
+    try {
+      if ((await verifyHunter()).status === "ready") {
+        const response = await hunterRequest(config, "/v1/chat/completions", fetch, payload, 25_000);
+        if (response.ok || ![401, 402, 403, 408, 429, 500, 502, 503, 504].includes(response.status))
+          return response;
+        markProviderFailure("free-route-hunter",
+          [402, 429].includes(response.status) ? "limit" : [401, 403].includes(response.status) ? "auth" : "timeout");
+        await response.body?.cancel();
+      }
+    } catch {
+      markProviderFailure("free-route-hunter", "timeout");
+    }
+  }
+  const available = strict ? (hunterLocalFallback() && isAvailable(ollamaProvider) ? [ollamaProvider] : [])
+    : registeredProviders.filter(isAvailable);
 
   if (available.length === 0) {
     throw new Error("[LLM-Router] Alle Provider erschöpft oder nicht konfiguriert");
@@ -185,7 +204,7 @@ export async function fetchWithFallback(
 
     // Modell-Fallback: wenn kein Modell im Payload, Provider-Default nutzen
     const body = { ...payload };
-    if (!body.model) {
+    if (!body.model || strict) {
       body.model =
         provider.name === "ollama" ? buildOllamaModel() : provider.model;
     }
@@ -202,6 +221,7 @@ export async function fetchWithFallback(
         method: "POST",
         headers,
         body: JSON.stringify(body),
+        ...(strict ? { redirect: "error", signal: AbortSignal.timeout(25_000) } : {}),
       });
 
       if (response.ok) {
@@ -221,8 +241,8 @@ export async function fetchWithFallback(
       // Anderer Fehler (4xx/5xx) → trotzdem zurückgeben, Caller behandelt ihn
       return response;
 
-    } catch (err) {
-      console.warn(`[LLM-Router] ${provider.name} Netzwerkfehler → weiter`, err);
+    } catch {
+      console.warn(`[LLM-Router] ${provider.name} Netzwerkfehler → weiter`);
       continue;
     }
   }
@@ -231,7 +251,11 @@ export async function fetchWithFallback(
 }
 
 export function assertAnyApiKey() {
-  const hasKey = registeredProviders.some((p) => !!p.apiKey());
+  if (hunterSelected()) {
+    if (hunterConfig() || hunterLocalFallback()) return;
+    throw new Error("Free Route Hunter ist nicht vollständig konfiguriert.");
+  }
+  const hasKey = registeredProviders.some((p) => !!p.apiKey() || p.name === "ollama" && p.isEnabled?.());
   if (!hasKey) {
     throw new Error("Kein LLM-API-Key konfiguriert (BUILT_IN_FORGE_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY, GEMINI_API_KEY oder OLLAMA_API_KEY + OLLAMA_BASE_URL)");
   }
