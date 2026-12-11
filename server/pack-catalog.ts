@@ -29,6 +29,14 @@ type PackAuthority = { permissions: string[]; limits: string[] };
 
 /** Berechtigungen und Grenzen je Pack — vollständig, sonst wirft der Katalog. */
 const PACK_AUTHORITY: Record<string, PackAuthority> = {
+  "dot-workspace": {
+    permissions: ["Commit und oberste Projektebene lesend anzeigen", "Vorhandenen Codespace öffnen"],
+    limits: ["Nur Administratoren", "Erstellt keinen Computer und startet keine Shell in der Villa"],
+  },
+  "dot-build-evidence": {
+    permissions: ["GitHub-Buildstatus, Jobs und Artefakte des ausgewählten Commits lesen"],
+    limits: ["Keine Secrets oder Joblogs", "Keine Veröffentlichung oder Deployment", "Artefakte nur aus erfolgreichen bekannten Workflows"],
+  },
   "villaforge-mission-planner": {
     permissions: ["Missionslokale Arbeitsplanung mit Rollen und OPTIMIZE/REBUILD-Strategie"],
     limits: ["Nur Offline-Arbeitsplan", "Keine Shell- oder Worker-Rechte", "Gedächtnis nur missionslokal"],

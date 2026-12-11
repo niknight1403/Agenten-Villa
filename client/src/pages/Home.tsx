@@ -1613,6 +1613,11 @@ export default function Home() {
               <FolderGit2 size={18} /> Projekt-Werkstatt
             </button>
             {isAdminUser && (
+              <a className="drawer-link" href="/core/dot">
+                <FolderGit2 size={18} /> DOT-Entwicklungsbereich
+              </a>
+            )}
+            {isAdminUser && (
               <button
                 className="drawer-link"
                 onClick={() => {

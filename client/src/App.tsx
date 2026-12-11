@@ -13,6 +13,7 @@ import Home from "./pages/Home";
 import AndroidFiles from "./pages/AndroidFiles";
 import Demo from "./pages/Demo";
 import DemoAdmin from "./pages/DemoAdmin";
+import DotWorkspace from "./pages/DotWorkspace";
 
 // Everything behind AuthGate requires a session; an unauthenticated visitor is
 // shown the sign-in screen first. `/demo` is the only public entry point (lead
@@ -23,6 +24,7 @@ function ProtectedRoutes() {
       <Route path={"/"} component={Home} />
       <Route path={"/core/controller"} component={Controller} />
       <Route path={"/core/elite"} component={EliteMission} />
+      <Route path={"/core/dot"} component={DotWorkspace} />
       <Route path={"/android/files"} component={AndroidFiles} />
       <Route path={"/core/demo-requests"} component={DemoAdmin} />
       {/* Account system is Google OAuth only (no password) — one sign-in
