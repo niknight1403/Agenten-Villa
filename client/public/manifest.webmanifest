@@ -1,13 +1,13 @@
 {
   "name": "Agenten-Villa",
   "short_name": "Agenten-Villa",
-  "description": "Sichere Agenten-Werkstatt mit Projekt-Werkstatt und Google-Anmeldung.",
+  "description": "Villen, Missionen und Werkzeuge in Orbit Skyline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f6fa",
-  "theme_color": "#4f46e5",
+  "background_color": "#020f24",
+  "theme_color": "#081529",
   "icons": [
     {
       "src": "/icons/icon-192.png",

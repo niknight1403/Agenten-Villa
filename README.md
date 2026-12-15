@@ -126,6 +126,9 @@ Jede Villa kann optional ein verbundenes GitHub-Repository im Format „owner/re
 
 Im Chat-Entwicklungsfenster einer Villa können Administratoren eine **autonome Mission** starten: Der Superagent analysiert zuerst das verbundene Repository, verbessert und stabilisiert danach alles Umsatz- und Autonomie-orientiert und schließt mit klaren Empfehlungen (weiterentwickeln oder neues Projekt) sowie einem saubereren Bericht ab, der im Villa-Chat gespeichert wird. Änderungen laufen ausschließlich über `agent/*`-Branches und einen Draft-PR. Der Lauf ist technisch begrenzt (maximal 24 GitHub-Aktionen, 12 Werkzeugrunden). Ein **Stopp-Knopf** beendet die Mission kooperativ vor der nächsten GitHub-Aktion — die Mission schließt sich sauber mit einem ehrlichen Zwischenbericht ab; bereits erstellte Branches/Draft-PRs bleiben dauerhaft und müssen geprüft werden. Build-Skripte für `esbuild` und `@tailwindcss/oxide` sind über `pnpm.onlyBuiltDependencies` freigegeben.
 
+## VillaForge Werkzeug-Schmiede
+In der Projekt-Werkstatt zeigt der Projekt-Check die Build- und Testskripte einer lokal ausgewählten `package.json`. Die Datei bleibt im Browser. Für automatisierte Läufe: `node scripts/projekt-check.mjs [Projektordner]`. Das CLI gibt JSON aus, speichert den letzten Lauf in `scripts/.projekt-check.json` und liefert bei einem Lesefehler Exitcode 1.
+
 ## Tests
 
 Die Testsuite deckt Provider-Routing (inklusive Fail-Closed bei 429/402), die GitHub-Tool-Schleife mit Branch-/Draft-PR-Regeln, Eingabevalidierung, sichere Fehlermeldungen, Stundenlimits samt Fenster-Reset und Fenster-Restbeträgen, die Villa-Orchestrierung sowie den Villa-Router (CRUD-Validierung, Ownership, Persistenz-Fehler-Mapping) ab. Live-Tests für Provider-Credentials sind markiert und laufen nur mit echten Schlüsseln.

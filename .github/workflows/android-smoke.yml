@@ -11,12 +11,18 @@ on:
       - '.github/workflows/android-smoke.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Enable KVM for the Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -60,11 +66,19 @@ jobs:
             villa-ui.xml
             villa-ocr.txt
           if-no-files-found: ignore
+      - name: Record tested APK provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dot-android-artifact
+          cp android/app/build/outputs/apk/debug/app-debug.apk dot-android-artifact/
+          git rev-parse --verify HEAD > dot-android-artifact/COMMIT_SHA
+          (cd dot-android-artifact && sha256sum app-debug.apk > SHA256SUMS && sha256sum --check SHA256SUMS)
       - name: Upload tested debug APK
         uses: actions/upload-artifact@v7
         if: success()
         with:
           name: agenten-villa-pr-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: dot-android-artifact/
           if-no-files-found: error
           retention-days: 30

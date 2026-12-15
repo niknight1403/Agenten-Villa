@@ -199,6 +199,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     envDir: path.resolve(import.meta.dirname),
+    // Only the backend URL belongs in distributed JavaScript, never sessions.
+    envPrefix: "VITE_API_URL",
     root: path.resolve(import.meta.dirname, "client"),
     publicDir: path.resolve(import.meta.dirname, "client", "public"),
     build: {

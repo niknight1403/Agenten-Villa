@@ -1,3 +1,4 @@
+import "../orbit-secondary.css";
 import { ForgeMissionPanel } from "@/components/ForgeMissionPanel";
 import type { ForgeOptions, ForgeVerification } from "@shared/forge";
 import { FormEvent, useRef, useState } from "react";
@@ -10,7 +11,6 @@ import {
   PlayCircle,
   PlugZap,
   RefreshCw,
-  Rocket,
   ShieldCheck,
   Sparkles,
   XCircle,
@@ -169,7 +169,7 @@ export default function EliteMission() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 grid place-items-center">
+      <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 grid place-items-center">
         <Loader2 className="animate-spin" aria-label="Lade Elite Mission Control" />
       </main>
     );
@@ -177,7 +177,7 @@ export default function EliteMission() {
 
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
+      <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
         <section className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
           <ShieldCheck className="mx-auto mb-4 text-amber-400" size={42} />
           <h1 className="text-2xl font-semibold">Elite Mission Control</h1>
@@ -186,7 +186,7 @@ export default function EliteMission() {
             starten.
           </p>
           <button
-            className="mt-6 rounded-xl bg-blue-500 px-5 py-3 font-medium text-white hover:bg-blue-400"
+            className="orbit-secondary-action mt-6 rounded-xl px-5 py-3 font-medium"
             onClick={() => startLogin()}
           >
             Anmelden
@@ -198,7 +198,7 @@ export default function EliteMission() {
 
   if (status && !isAdmin) {
     return (
-      <main className="min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
+      <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 grid place-items-center p-6">
         <section className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center shadow-2xl">
           <XCircle className="mx-auto mb-4 text-rose-400" size={42} />
           <h1 className="text-2xl font-semibold">
@@ -220,9 +220,9 @@ export default function EliteMission() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8">
+    <main className="orbit-secondary min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8">
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-col gap-5 border-b border-slate-800 pb-7 lg:flex-row lg:items-end lg:justify-between">
+        <header className="orbit-secondary-heading flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <a
               className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"
@@ -232,7 +232,7 @@ export default function EliteMission() {
             </a>
             {isAdmin && <a className="mb-4 ml-4 inline-flex items-center text-sm text-cyan-300 hover:text-white" href="/core/demo-requests">Demoanfragen</a>}
             <div className="flex items-center gap-3">
-              <Rocket className="text-violet-400" size={34} />
+              <img className="orbit-app-mark" src="/icons/orbit-skyline.png" width={52} height={52} alt="" />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-400">
                   Administrator Elite
@@ -276,7 +276,7 @@ export default function EliteMission() {
           </button>
         </header>
 
-        <section className="mt-7 grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
+        <section className="orbit-mission-grid mt-7 grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
           <div className="rounded-3xl border border-violet-500/25 bg-slate-900 p-6 shadow-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
@@ -333,7 +333,7 @@ export default function EliteMission() {
                 </span>
               </div>
               <button
-                className="mt-5 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-violet-500 px-5 py-4 text-lg font-semibold text-white transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="orbit-secondary-action mt-5 inline-flex w-full items-center justify-center gap-3 rounded-2xl px-5 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
                 type="submit"
                 disabled={!prompt.trim() || !ready || missionMutation.isPending || restartMutation.isPending || Boolean(villaId && !selectedVilla)}
               >

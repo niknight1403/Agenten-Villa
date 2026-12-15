@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { inspectManifest } from "../client/public/werkzeug-schmiede/manifest.mjs";
 import { z } from "zod";
 
 /**
@@ -185,7 +186,16 @@ export function createGitHubClient(deps: GitHubDependencies = {}) {
       const row = await request<any>("GET", `/contents/${encodedPath(path)}?ref=${encodeURIComponent(ref)}`);
       if (row.type !== "file" || row.encoding !== "base64" || typeof row.content !== "string") throw new GitHubToolError("INVALID", "Diese Datei kann nicht als normale Textdatei gelesen werden.");
       const content = Buffer.from(row.content.replace(/\s/g, ""), "base64").toString("utf8");
-      return { tool: name, result: { path: row.path, size: row.size, content: content.slice(0, MAX_READ_CHARS), truncated: content.length > MAX_READ_CHARS } };
+      let projectCheck;
+      if (path.split("/").at(-1) === "package.json" && content.length <= MAX_READ_CHARS) {
+        try {
+          const report = inspectManifest(content, path);
+          projectCheck = { ok: true, scripts: Object.keys(report.scripts) };
+        } catch {
+          projectCheck = { ok: false, error: "Ungültige package.json" };
+        }
+      }
+      return { tool: name, result: { ...(projectCheck && { projectCheck }), path: row.path, size: row.size, content: content.slice(0, MAX_READ_CHARS), truncated: content.length > MAX_READ_CHARS } };
     }
     if (name === "github_list_issues") {
       const rows = await request<any[]>("GET", `/issues?state=${args.state ?? "open"}&per_page=30`);
