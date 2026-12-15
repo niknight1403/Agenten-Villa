@@ -1,0 +1,136 @@
+/* Orbit Skyline surfaces for protected workspace views and the sign-in flow. */
+:is(.auth-shell, .orbit-secondary) {
+  --orbit-view-backdrop: #071123;
+  --orbit-view-panel: #111f37;
+  --orbit-view-inset: #0a162a;
+  --orbit-view-line: #2a4262;
+  --orbit-view-copy: #eef7ff;
+  --orbit-view-muted: #b7c8e0;
+  --orbit-view-mint: #83f3db;
+  --orbit-view-violet: #c6b8ff;
+  color-scheme: dark;
+  color: var(--orbit-view-copy);
+  background: radial-gradient(ellipse at 82% 0%, #211c51 0, transparent 38rem),
+    radial-gradient(ellipse at 0% 40%, #0c303e 0, transparent 33rem),
+    var(--orbit-view-backdrop);
+}
+
+.orbit-secondary {
+  min-height: 100svh;
+  padding-bottom: max(2rem, env(safe-area-inset-bottom), calc(var(--orbit-global-nav-height, 0px) + 1rem));
+}
+
+.orbit-secondary-heading {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #31546c;
+  border-radius: 1.5rem;
+  background: linear-gradient(125deg, #102641, #101c33 57%, #211e46);
+  box-shadow: inset 0 1px 0 #7ff4dd19, 0 20px 46px #050a1b66;
+}
+
+.orbit-app-mark {
+  display: block;
+  flex: none;
+  border-radius: 26%;
+  object-fit: cover;
+  box-shadow: 0 0 20px #68efd12e, 0 0 0 1px #89f4e166;
+}
+
+.orbit-secondary :is(h1, h2, h3) { color: var(--orbit-view-copy); }
+.orbit-secondary .bg-slate-900 { background-color: var(--orbit-view-panel); }
+.orbit-secondary .bg-slate-950 { background-color: var(--orbit-view-inset); }
+.orbit-secondary :is(.border-slate-700, .border-slate-800) { border-color: var(--orbit-view-line); }
+.orbit-secondary :is(.text-slate-300, .text-slate-400) { color: var(--orbit-view-muted); }
+.orbit-secondary :is(.text-cyan-200, .text-cyan-300, .text-blue-400) { color: var(--orbit-view-mint); }
+.orbit-secondary :is(.text-violet-300, .text-violet-400) { color: var(--orbit-view-violet); }
+.orbit-secondary :is(button, a, input, textarea, select, summary):focus-visible,
+.auth-shell :is(button, a):focus-visible {
+  outline: 2px solid var(--orbit-view-mint);
+  outline-offset: 3px;
+}
+
+.auth-shell {
+  grid-template-rows: 1fr auto;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.auth-shell .auth-stack { max-width: 29rem; transform: none; }
+.auth-shell .auth-heading { margin-bottom: 1.5rem; }
+.auth-shell .auth-heading h1 {
+  font-size: clamp(1.8rem, 7vw, 2.45rem);
+  font-weight: 720;
+  color: var(--orbit-view-copy);
+}
+.auth-shell .auth-heading p {
+  margin-top: .5rem;
+  color: var(--orbit-view-muted);
+  font-size: .94rem;
+  max-width: 32ch;
+}
+.auth-shell .brand-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  background: #193753;
+  color: var(--orbit-view-mint);
+  border: 1px solid #4f9ea1;
+  box-shadow: 0 0 24px #66f7d329;
+}
+.auth-shell .brand-icon.orbit-app-mark { width: 5rem; height: 5rem; margin-bottom: 1rem; }
+.auth-shell .auth-card {
+  width: min(100%, 24rem);
+  padding: 1.125rem;
+  border-color: #3a566e;
+  border-radius: 1.375rem;
+  background: linear-gradient(145deg, #132844, #171c37);
+  box-shadow: inset 0 1px 0 #99e4fd19, 0 20px 50px #01061366;
+}
+.auth-shell .google-button {
+  min-height: 3.125rem;
+  padding: .65rem .85rem;
+  color: #17243b;
+  background: #f7fbff;
+  border-color: #d6e7f2;
+  border-radius: .875rem;
+  font-size: .95rem;
+  font-weight: 680;
+}
+.auth-shell .google-button:hover { background: #def9f4; border-color: #83f3db; }
+.auth-shell .google-button:disabled { opacity: .8; }
+.auth-shell .google-mark { width: 1.125rem; height: 1.125rem; flex: none; }
+.auth-shell .auth-heading > .google-button { margin-top: .9rem; }
+.auth-shell .form-notice {
+  font-size: .83rem;
+  overflow-wrap: anywhere;
+  color: #f4e9ff;
+  background: #292449;
+}
+.auth-shell .orbit-auth-demo { color: var(--orbit-view-mint); padding: .65rem; }
+.auth-shell .auth-version { color: var(--orbit-view-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.auth-shell, .orbit-secondary),
+  :is(.auth-shell, .orbit-secondary) :where(*) {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.orbit-secondary-heading :is(a, button) { min-height: 2.75rem; }
+.orbit-secondary .orbit-secondary-action {
+  min-height: 2.75rem;
+  color: #04232b;
+  background: linear-gradient(110deg, #7aecd8, #50cddb);
+  border: 1px solid #9af9e9;
+  box-shadow: inset 0 1px 0 #defff5c2, 0 0 20px #49e5cc29;
+}
+.orbit-secondary .orbit-secondary-action:not(:disabled):hover {
+  color: #03252a;
+  background: #a1f6e5;
+}
+
+/* A native select can otherwise force the mission panel wider than the phone. */
+.orbit-mission-grid > *,
+.orbit-mission-grid fieldset { min-inline-size: 0; }
+.orbit-mission-grid :is(select, input:not([type="checkbox"]), textarea) { max-inline-size: 100%; }
+.orbit-mission-grid select.ml-2 { max-inline-size: calc(100% - .5rem); }

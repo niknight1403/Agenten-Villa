@@ -117,3 +117,5 @@ node_modules/
 
 # Runtime-Zustand des 24/7-Watchdogs (controller-state.json)
 data/
+
+/scripts/.projekt-check.json*

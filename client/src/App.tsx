@@ -10,30 +10,41 @@ import Auth from "./pages/Auth";
 import Controller from "./pages/Controller";
 import EliteMission from "./pages/EliteMission";
 import Home from "./pages/Home";
+import OrbitSkyline, {
+  OrbitNavigation,
+  OrbitTools,
+} from "./pages/OrbitSkyline";
 import AndroidFiles from "./pages/AndroidFiles";
 import Demo from "./pages/Demo";
 import DemoAdmin from "./pages/DemoAdmin";
+import DotWorkspace from "./pages/DotWorkspace";
 
 // Everything behind AuthGate requires a session; an unauthenticated visitor is
 // shown the sign-in screen first. `/demo` is the only public entry point (lead
 // capture page), so it renders outside the gate.
 function ProtectedRoutes() {
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/core/controller"} component={Controller} />
-      <Route path={"/core/elite"} component={EliteMission} />
-      <Route path={"/android/files"} component={AndroidFiles} />
-      <Route path={"/core/demo-requests"} component={DemoAdmin} />
-      {/* Account system is Google OAuth only (no password) — one sign-in
+    <div className="orbit-layout">
+      <Switch>
+        <Route path={"/"} component={OrbitSkyline} />
+        <Route path={"/missions"} component={Home} />
+        <Route path={"/tools"} component={OrbitTools} />
+        <Route path={"/core/controller"} component={Controller} />
+        <Route path={"/core/elite"} component={EliteMission} />
+        <Route path={"/core/dot"} component={DotWorkspace} />
+        <Route path={"/android/files"} component={AndroidFiles} />
+        <Route path={"/core/demo-requests"} component={DemoAdmin} />
+        {/* Account system is Google OAuth only (no password) — one sign-in
           screen for all legacy auth paths. */}
-      <Route path={"/login"} component={Auth} />
-      <Route path={"/register"} component={Auth} />
-      <Route path={"/forgot-password"} component={Auth} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+        <Route path={"/login"} component={Auth} />
+        <Route path={"/register"} component={Auth} />
+        <Route path={"/forgot-password"} component={Auth} />
+        <Route path={"/404"} component={NotFound} />
+        {/* Final fallback route */}
+        <Route component={NotFound} />
+      </Switch>
+      <OrbitNavigation />
+    </div>
   );
 }
 
@@ -63,11 +74,11 @@ function App() {
         // switchable
       >
         <I18nProvider>
-      <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </I18nProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </I18nProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
