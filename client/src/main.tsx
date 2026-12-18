@@ -52,8 +52,8 @@ queryClient.getMutationCache().subscribe(event => {
 
 /**
  * Bearer-Fallback-Header: Wenn die Laufzeit die Session in den
- * sessionStorage gespiegelt hat (Preview-Login, nativer Login, Admin-
- * Bootstrap-Build), wird sie als Authorization-Token mitgeschickt —
+ * sessionStorage gespiegelt hat (Preview-Login oder nativer Login),
+ * wird sie als Authorization-Token mitgeschickt —
  * der regulre Cookie-Flow bleibt funktionsfaehig und hat serverseitig
  * Vorrang.
  */

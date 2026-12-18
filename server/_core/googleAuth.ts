@@ -184,7 +184,7 @@ export function registerGoogleAuthRoutes(app: Express) {
         openId,
         name: profile.name || null,
         email: profile.email ?? null,
-        loginMethod: "google",
+        loginMethod: profile.email_verified === true ? "google-verified" : "google",
         lastSignedIn: new Date(),
         ...(role ? { role } : {}),
       });

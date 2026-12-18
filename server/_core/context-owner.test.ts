@@ -1,87 +1,79 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { User } from "../../drizzle/schema";
-import * as db from "../db";
+import { ENV } from "./env";
 
 vi.mock("./sdk", () => ({
   sdk: { authenticateRequest: vi.fn() },
 }));
 
 import { sdk } from "./sdk";
-import { createContext, PRIVATE_OWNER_OPEN_ID } from "./context";
+import { createContext } from "./context";
+import { resolveAgentRole } from "../roles";
 
 function fakeUser(overrides: Partial<User> = {}): User {
   return {
     id: 7,
-    openId: "google:12345",
-    name: "Alt-Nutzer",
-    email: "alt@example.com",
-    loginMethod: "google",
+    openId: "google:fixture",
+    name: "Testkonto",
+    email: "other@example.test",
+    loginMethod: "google-verified",
     role: "user",
     lastSignedIn: new Date(),
     ...overrides,
   } as User;
 }
 
-function fakeReqRes() {
-  return { req: { headers: {} }, res: {} } as unknown as Parameters<
-    typeof createContext
-  >[0];
-}
+const request = { req: { headers: {} }, res: {} } as unknown as Parameters<typeof createContext>[0];
 
-describe("createContext: Private App ohne Anmeldung", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  vi.mocked(sdk.authenticateRequest).mockReset();
+});
+
+describe("authentication at the request boundary", () => {
+  it("uses an anonymous context when verified authentication is unavailable", async () => {
+    vi.mocked(sdk.authenticateRequest).mockRejectedValue(new Error("No verified session"));
+    await expect(createContext(request)).resolves.toMatchObject({ user: null });
   });
 
-  it("meldet Besucher ohne Sitzung automatisch als Besitzer-Admin an", async () => {
-    const owner = fakeUser({ id: 1, openId: PRIVATE_OWNER_OPEN_ID, role: "admin" });
-    vi.mocked(sdk.authenticateRequest).mockRejectedValue(
-      new Error("Invalid session cookie")
-    );
-    const upsert = vi
-      .spyOn(db, "upsertUser")
-      .mockResolvedValue(undefined);
-    vi.spyOn(db, "getUserByOpenId").mockResolvedValue(owner);
-
-    const ctx = await createContext(fakeReqRes());
-
-    expect(ctx.user).not.toBeNull();
-    expect(ctx.user?.role).toBe("admin");
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ openId: PRIVATE_OWNER_OPEN_ID, role: "admin" })
-    );
+  it("does not restore the retired local owner", async () => {
+    vi.mocked(sdk.authenticateRequest).mockResolvedValue(fakeUser({ openId: "local:owner", role: "admin" }));
+    await expect(createContext(request)).resolves.toMatchObject({ user: null });
   });
 
-  it("stupft eine bestehende Nicht-Admin-Sitzung auf Admin hoch", async () => {
-    const existing = fakeUser({ role: "user" });
-    vi.mocked(sdk.authenticateRequest).mockResolvedValue(existing);
-    const upsert = vi.spyOn(db, "upsertUser").mockResolvedValue(undefined);
-
-    const ctx = await createContext(fakeReqRes());
-
-    expect(ctx.user?.role).toBe("admin");
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ openId: "google:12345", role: "admin" })
-    );
+  it("does not trust an old admin role or an unverified allowlisted email", async () => {
+    vi.stubEnv("AGENT_ADMIN_EMAIL", "owner@example.test");
+    vi.mocked(sdk.authenticateRequest).mockResolvedValue(fakeUser({
+      loginMethod: "google", email: "owner@example.test", role: "admin",
+    }));
+    const { user } = await createContext(request);
+    expect(user).toMatchObject({ role: "user", email: null });
+    expect(resolveAgentRole(user!)).toBe("viewer");
   });
 
-  it("laesst Admin-Sitzungen unberuehrt", async () => {
-    const admin = fakeUser({ role: "admin" });
-    vi.mocked(sdk.authenticateRequest).mockResolvedValue(admin);
-    const upsert = vi.spyOn(db, "upsertUser").mockResolvedValue(undefined);
-
-    const ctx = await createContext(fakeReqRes());
-
-    expect(ctx.user?.role).toBe("admin");
-    expect(upsert).not.toHaveBeenCalled();
+  it("authorizes a verified Google administrator only for the current allowlist", async () => {
+    vi.stubEnv("AGENT_ADMIN_EMAIL", "owner@example.test");
+    vi.mocked(sdk.authenticateRequest).mockResolvedValue(fakeUser({
+      email: "Owner@example.test", role: "user",
+    }));
+    const { user } = await createContext(request);
+    expect(user?.role).toBe("admin");
+    vi.stubEnv("AGENT_ADMIN_EMAIL", "replacement@example.test");
+    vi.mocked(sdk.authenticateRequest).mockResolvedValue(fakeUser({
+      email: "Owner@example.test", role: "admin",
+    }));
+    expect((await createContext(request)).user?.role).toBe("user");
   });
 
-  it("bleibt bei DB-Ausfall ehrlich unauthentisiert (kein Fake-Admin)", async () => {
-    vi.mocked(sdk.authenticateRequest).mockRejectedValue(new Error("no session"));
-    vi.spyOn(db, "upsertUser").mockRejectedValue(new Error("DATABASE_UNAVAILABLE"));
-
-    const ctx = await createContext(fakeReqRes());
-
-    expect(ctx.user).toBeNull();
+  it("preserves a deliberately configured authenticated owner and other ordinary roles", async () => {
+    const original = ENV.ownerOpenId;
+    ENV.ownerOpenId = "trusted:owner";
+    try {
+      vi.mocked(sdk.authenticateRequest).mockResolvedValue(fakeUser({ openId: "trusted:owner" }));
+      expect((await createContext(request)).user?.role).toBe("admin");
+      vi.mocked(sdk.authenticateRequest).mockResolvedValue(fakeUser({ role: "operator" }));
+      expect((await createContext(request)).user?.role).toBe("operator");
+    } finally { ENV.ownerOpenId = original; }
   });
 });

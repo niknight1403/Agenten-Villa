@@ -54,7 +54,7 @@ Das Account-System basiert auf Google OAuth 2.0 (kein separates Passwort-System,
 
 ## 5. Administratorkonto
 
-Nach dem ersten Login im Web-UI: die E-Mail aus `AGENT_ADMIN_EMAIL` erhält automatisch die Admin-Rolle (`admin`) – Stundenlimit entfällt, voller Zugriff auf Werkstatt und geschützte GitHub-Funktionen. Zugangsdaten gehören **niemals** in Code, Chats oder die APK.
+Nach einer frischen Anmeldung mit verifiziertem Google-Konto erhält die E-Mail aus `AGENT_ADMIN_EMAIL` automatisch die Admin-Rolle (`admin`) – Stundenlimit entfällt, voller Zugriff auf Werkstatt und geschützte GitHub-Funktionen. Nach einem Update muss sich der Administrator ggf. einmal neu anmelden. Historische Rollen und der alte lokale Besitzer-Eintrag ersetzen keine Anmeldung. Zugangsdaten gehören **niemals** in Code, Chats oder die APK.
 
 ## 6. APK bauen (GitHub Actions)
 

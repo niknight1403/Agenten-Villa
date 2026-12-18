@@ -91,7 +91,7 @@ export async function establishGoogleSession(
     openId,
     name: profile.name,
     email: profile.email,
-    loginMethod: "google",
+    loginMethod: profile.emailVerified ? "google-verified" : "google",
     lastSignedIn: new Date(),
     ...(isAdmin ? { role: "admin" as const } : !profile.emailVerified ? { role: "user" as const } : {}),
   });
