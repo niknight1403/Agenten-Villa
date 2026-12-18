@@ -10,6 +10,10 @@ import {
 } from "./revenue-discovery";
 
 describe("Revenue-Discovery (Abschnitt 4.1)", () => {
+  it("ordnet den Jahreswechsel dem UTC-Monat zu", () => {
+    expect(discoveryPeriod(new Date("2026-12-31T23:59:59Z"))).toBe("2026-12");
+    expect(discoveryPeriod(new Date("2027-01-01T00:00:00Z"))).toBe("2027-01");
+  });
   it("validiert Signale strikt", () => {
     expect(validSignal({ source: "affiliate", key: "klicks", value: 10, period: "2026-10" })).toBe(true);
     expect(validSignal({ source: "paid_api", key: "x", value: 1, period: "2026-10" })).toBe(false);

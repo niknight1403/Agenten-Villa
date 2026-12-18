@@ -24,12 +24,15 @@ check "Login-Seite erreichbar"    200 "$BASE/login"
 check "SPA-Fallback"              200 "$BASE/unbekannte-route"
 check "Auth-Schutz aktiv (401)"   401 "$BASE/api/trpc/villa.list"
 
-# Health-Payload muss ok:true enthalten
-BODY="$(curl -s "$BASE/api/health")"
-if echo "$BODY" | grep -q '"ok":true'; then
-  echo "  OK  Health-Payload ok:true ($(echo "$BODY" | head -c 120))"
+# Liveness alone can be green while the database is unreachable.
+BODY="$(curl -fsS "$BASE/api/health")"
+if node -e '
+  const health = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+  process.exit(health.ok === true && health.database?.status === "verbunden" ? 0 : 1);
+' <<<"$BODY"; then
+  echo "  OK  Health und Datenbankverbindung bestätigt"
 else
-  echo "  FEHLER  Health-Payload ohne ok:true: $BODY"
+  echo "  FEHLER  Health oder Datenbankverbindung nicht bestätigt"
   FAIL=1
 fi
 

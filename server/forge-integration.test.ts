@@ -318,6 +318,20 @@ describe("VillaForge authenticated integration", () => {
     expect(execute).toHaveBeenCalledTimes(3);
     expect(result.verification?.state).toBe("not_checked");
   });
+  it("keeps a successful page without a total count unverified", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ default_branch: "main" }))
+      .mockResolvedValueOnce(response({ sha }))
+      .mockResolvedValueOnce(response({
+        check_runs: [{
+          name: "Check, Test, Build", app: { slug: "github-actions" },
+          head_sha: sha, status: "completed", conclusion: "success",
+        }],
+      }));
+    const result = await executeGitHubTool("github_check_runs", { ref: sha }, { token: "test", fetcher });
+    expect(result).toMatchObject({ result: { total: null, complete: false } });
+    expect(assessForgeChecks(result, sha).state).toBe("not_checked");
+  });
   it("pins GitHub checks to the resolved full SHA, preserving total and truncation evidence", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
