@@ -1,4 +1,7 @@
 // server/controller.ts
+import { watchdogPreference } from "./watchdog-settings";
+import { executeGitHubTool } from "./github-tools";
+import { assessForgeChecks } from "../shared/forge";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "./_core/trpc";
 import { EventEmitter } from "events";
@@ -75,6 +78,7 @@ function watchdogTickMs(): number {
 
 /** Injection-Punkt für Tests: Abhängigkeiten ohne echte Timer/Dateisystem. */
 export interface VillaControllerDeps {
+  preference?: ReturnType<typeof watchdogPreference>;
   stateFile?: string;
   tickMs?: number;
   providerEveryNTicks?: number;
@@ -178,6 +182,17 @@ export function createVillaController(deps: VillaControllerDeps = {}) {
       usage = null;
     }
 
+    // Observe the deployed revision without granting the worker any write tool.
+    const ref = process.env.RENDER_GIT_COMMIT;
+    if (deps.preference && ref && /^[a-f0-9]{40}$/.test(ref) && (tick - 1) % 15 === 0) {
+      try {
+        const evidence = await executeGitHubTool("github_check_runs", { ref });
+        const result = assessForgeChecks(evidence, ref);
+        console.info("[Watchdog] Revision", ref, result.state, result.checks);
+      } catch {
+        console.warn("[Watchdog] Revision check unavailable");
+      }
+    }
     return { leaseSweep, database, providers, interruptedMissions, metrics, usage };
   }
 
@@ -198,6 +213,16 @@ export function createVillaController(deps: VillaControllerDeps = {}) {
   }
 
   async function init(): Promise<void> {
+    if (workerHandles.length) return;
+    if (deps.preference) {
+      const enabled = await deps.preference.read();
+      if (enabled && !workerHandles.length && !state.stoppedAt) {
+        state.status = "RUNNING";
+        state.startedAt = now().toISOString();
+        bootWorkers();
+      }
+      return;
+    }
     const persisted = await loadState();
     Object.assign(state, persisted);
     // 24/7-Semantik: ein Lauf im Zustand RUNNING/STARTING wird nach einem
@@ -211,6 +236,7 @@ export function createVillaController(deps: VillaControllerDeps = {}) {
   }
 
   function bootWorkers(): void {
+    if (workerHandles.length) return;
     const handle = setInterval(() => {
       if (ticking) return; // nie überlappende Ticks
       ticking = true;
@@ -240,6 +266,7 @@ export function createVillaController(deps: VillaControllerDeps = {}) {
 
     async start(): Promise<ControllerState> {
       if (state.status === "RUNNING") return controller.getState();
+      if (deps.preference) await deps.preference.write(true);
       state.status = "STARTING";
       controller.emit("statusChange", controller.getState());
       bootWorkers();
@@ -252,7 +279,8 @@ export function createVillaController(deps: VillaControllerDeps = {}) {
     },
 
     async stop(): Promise<ControllerState> {
-      if (state.status === "STOPPED") return controller.getState();
+      if (deps.preference) await deps.preference.write(false);
+      if (state.status === "STOPPED" && !deps.preference) return controller.getState();
       state.status = "STOPPING";
       controller.emit("statusChange", controller.getState());
       workerHandles.forEach(clearInterval);
@@ -286,7 +314,10 @@ export function createVillaController(deps: VillaControllerDeps = {}) {
 export type VillaController = ReturnType<typeof createVillaController>;
 
 /** Prozessweiter Singleton — der echte 24/7-Watchdog der Villa. */
-export const villaController = createVillaController();
+const service = process.env.WATCHDOG_SERVICE_ID?.trim();
+export const villaController = createVillaController(service ? {
+  preference: watchdogPreference(service),
+} : {});
 
 /**
  * Sprint 029 — Controller-Berechtigungen: globale Steuerungen des Villasystems

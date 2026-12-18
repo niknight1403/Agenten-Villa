@@ -141,6 +141,13 @@
       "when": 1791623748143,
       "tag": "0019_early_celestials",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797631450421,
+      "tag": "0020_watchdog_settings",
+      "breakpoints": true
     }
   ]
 }
