@@ -638,3 +638,9 @@ export const executiveLoopRuns = pgTable("executive_loop_runs", {
 
 export type ExecutiveLoopRun = typeof executiveLoopRuns.$inferSelect;
 export type InsertExecutiveLoopRun = typeof executiveLoopRuns.$inferInsert;
+
+/** One operator-controlled switch per deployment, independent of ephemeral disks. */
+export const watchdogSettings = pgTable("watchdog_settings", {
+  service: varchar("service", { length: 128 }).primaryKey(),
+  enabled: boolean("enabled").notNull(),
+});

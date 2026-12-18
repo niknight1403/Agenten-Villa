@@ -232,3 +232,27 @@ describe("24/7-Watchdog-Loops (echte Worker statt Platzhalter)", () => {
     await controller.stop();
   });
 });
+
+it("resumes once on a fresh disk and respects a persisted admin stop", async () => {
+  let enabled = true;
+  const preference = {
+    read: async () => enabled,
+    write: async (value: boolean) => { enabled = value; },
+  };
+  const make = () => createVillaController({ preference, stateFile, tickWork: async () => baseTick() });
+  const first = make();
+  const next = make();
+  try {
+    await Promise.all([first.init(), first.init()]);
+    expect(first.getState()).toMatchObject({ status: "RUNNING", activeWorkers: 1 });
+    await first.stop();
+    expect(enabled).toBe(false);
+    await next.init();
+    expect(next.getState().status).toBe("STOPPED");
+    await next.start();
+    expect(enabled).toBe(true);
+  } finally {
+    first._resetForTests();
+    next._resetForTests();
+  }
+});
