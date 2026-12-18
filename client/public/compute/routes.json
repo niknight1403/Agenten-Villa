@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "catalog_version": "2.4.0",
+  "policy": "STRICT_FREE_ONLY",
+  "live_verified": false,
+  "model_discovery_endpoint": "/v1/models",
+  "inference_endpoint": "/v1/chat/completions",
+  "routes": [
+    {
+      "id": "api_crossref_works",
+      "kind": "api",
+      "label": "Crossref public scholarly metadata",
+      "capabilities": [
+        "doi_lookup",
+        "literature_search",
+        "research_metadata"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "api_duckduckgo_instant",
+      "kind": "api",
+      "label": "DuckDuckGo Instant Answer",
+      "capabilities": [
+        "quick_facts",
+        "search_fallback"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "api_open_meteo_geocoding",
+      "kind": "api",
+      "label": "Open-Meteo geocoding",
+      "capabilities": [
+        "geocoding",
+        "location_search"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "api_open_meteo_weather",
+      "kind": "api",
+      "label": "Open-Meteo forecast",
+      "capabilities": [
+        "current_conditions",
+        "forecast",
+        "weather"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "api_wikipedia_rest_summary",
+      "kind": "api",
+      "label": "Wikipedia page summary",
+      "capabilities": [
+        "entity_summary",
+        "knowledge_lookup"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_ernie_5_5_flash_preview_free",
+      "kind": "llm",
+      "label": "Baidu ERNIE 5.5 Flash Preview (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "structured_output",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_gemma_4_26b_free",
+      "kind": "llm",
+      "label": "Google Gemma 4 26B A4B (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_gemma_4_31b_free",
+      "kind": "llm",
+      "label": "Google Gemma 4 31B Instruct (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_liquid_lfm_3_1_7b_free",
+      "kind": "llm",
+      "label": "LiquidAI LFM3 1.7B (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "structured_output",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_local_ollama_fallback",
+      "kind": "llm",
+      "label": "Local Ollama fallback",
+      "capabilities": [
+        "coding",
+        "general",
+        "offline_fallback"
+      ],
+      "configured_status": "unverified_or_local",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_nemotron_3_5_lightning_free",
+      "kind": "llm",
+      "label": "NVIDIA Nemotron 3.5 Lightning (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_nemotron_3_5_super_vl_free",
+      "kind": "llm",
+      "label": "NVIDIA Nemotron 3.5 Super VL (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "structured_output",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_nemotron_3_nano_omni_free",
+      "kind": "llm",
+      "label": "NVIDIA Nemotron 3 Nano Omni Reasoning (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_nemotron_3_ultra_free",
+      "kind": "llm",
+      "label": "NVIDIA Nemotron 3 Ultra 550B (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_openrouter_auto_free",
+      "kind": "llm",
+      "label": "OpenRouter Free Models Router",
+      "capabilities": [
+        "coding",
+        "general",
+        "reasoning",
+        "structured_output",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_particle_1_free",
+      "kind": "llm",
+      "label": "Particle AI Particle-1 (Free)",
+      "capabilities": [
+        "general",
+        "reasoning",
+        "structured_output",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "llm_recursive_flint_v1_1_free",
+      "kind": "llm",
+      "label": "Recursive Flint 1.1 (Free)",
+      "capabilities": [
+        "coding",
+        "general",
+        "reasoning",
+        "tool_calling"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "mcp_fetch_web",
+      "kind": "mcp",
+      "label": "Fetch MCP (configuration only)",
+      "capabilities": [
+        "fetch_url",
+        "html_to_markdown"
+      ],
+      "configured_status": "configurable",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "mcp_filesystem_local",
+      "kind": "mcp",
+      "label": "Local filesystem MCP (configuration only)",
+      "capabilities": [
+        "read_files",
+        "workspace_search"
+      ],
+      "configured_status": "configurable",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "plugin_context_chunker",
+      "kind": "plugins",
+      "label": "Context budget helper",
+      "capabilities": [
+        "chunking",
+        "context_truncation"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "plugin_json_schema_validator",
+      "kind": "plugins",
+      "label": "JSON schema validator and repair",
+      "capabilities": [
+        "json_repair",
+        "schema_validation"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    },
+    {
+      "id": "plugin_response_cache",
+      "kind": "plugins",
+      "label": "SQLite TTL response cache",
+      "capabilities": [
+        "deduplication",
+        "quota_saving"
+      ],
+      "configured_status": "active",
+      "execution": "cli_only",
+      "free_only": true,
+      "cost": 0
+    }
+  ],
+  "revision": "4d36891c73f874e639c2b64088b7e2597cf085f273deb8daac396262e7858833"
+}

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOT · GPU und Werkzeuge</title><link rel="stylesheet" href="style.css"></head>
+<body><main><a href="/">← Agenten-Villa</a><h1>GPU und Werkzeuge</h1>
+<section><small>01 / CLOUD GPU</small><h2>Zwei Code-Aufgaben auf CUDA</h2>
+<p>Notebook herunterladen und beim Anbieter importieren. Nur mit bestätigtem Gratis-Kontingent und GPU starten. Der Lauf lädt Qwen 2.5 Coder und verarbeitet zwei öffentliche Beispiele. Ohne CUDA bricht er ab.</p>
+<nav><a download href="kaggle.ipynb">Kaggle-Notebook ↓</a><a download href="colab.ipynb">Colab-Notebook ↓</a></nav>
+<label>Ergebnis lokal prüfen · frh-results.json<input type="file" id="gpu" accept=".json"></label><output id="report">Kein Lauf nachgewiesen.</output></section>
+<section><small>02 / FREE ROUTE HUNTER</small><h2>Routenkatalog</h2>
+<p id="gateway">Gateway wird geprüft …</p><p>Katalogeinträge sind keine Verfügbarkeitsnachweise. Kontingente können sich ändern.</p>
+<input type="search" aria-label="Routen filtern" id="query" placeholder="Modell oder Fähigkeit suchen"><output id="count"></output><ul id="routes"></ul></section>
+<section><small>03 / VILLAFORGE</small><h2>Werkzeug-Schmiede</h2><p>Build- und Testbefehle lokal anzeigen. Deine Datei bleibt auf dem Gerät.</p><villa-projekt-check></villa-projekt-check></section>
+</main><script type="module" src="../werkzeug-schmiede/projekt-check.mjs"></script><script type="module" src="kit.mjs"></script></body></html>
