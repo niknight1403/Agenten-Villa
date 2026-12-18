@@ -102,6 +102,8 @@ export const toolLoopResultSchema = agentResultSchema.extend({
       number: z.number().int().positive(),
       url: z.string().url(),
       branch: z.string().min(1),
+      headSha: z.string().regex(/^[a-f0-9]{40}$/).optional(),
+      repository: z.string().regex(/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i).optional(),
     })
     .nullable(),
   branch: z.string().min(1).nullable(),

@@ -136,20 +136,23 @@ describe("VillaForge authenticated integration", () => {
           body: "Draft",
         })
       )
+      .mockResolvedValueOnce(tool("github_write_file", {
+        branch, path: "docs/late.md", content: "Nicht nach Übergabe speichern", message: "docs: late",
+      }))
       .mockResolvedValueOnce(
         response({ choices: [{ message: { content: "Draft vorbereitet" } }] })
       );
     const execute = vi.fn(async (name: string) => {
       if (name === "github_create_branch") return { result: { branch } };
       if (name === "github_open_pull_request")
-        return { result: { number: 1, url: "https://github.com/example/repo/pull/1", head: branch } };
+        return { result: { number: 1, url: "https://github.com/example/repo/pull/1", head: branch, headSha: sha } };
       return {
         result: {
-          ref: branch,
+          ref: sha,
           sha,
           complete: true,
           total: 1,
-          checks: [{ sha, status: "completed", conclusion: "success" }],
+          checks: [{ sha, name: "Check, Test, Build", app: "github-actions", status: "completed", conclusion: "success" }],
         },
       };
     });
@@ -165,6 +168,8 @@ describe("VillaForge authenticated integration", () => {
       { fetcher, authorization: { administrator: true } }
     );
     expect(result.githubActions).toBe(3);
+    expect(execute).toHaveBeenLastCalledWith("github_check_runs", { ref: sha });
+    expect(execute.mock.calls.map(([name]) => name)).not.toContain("github_write_file");
     expect(result.verification).toMatchObject({ state: "passed", sha });
     expect(result.forgePlan?.tasks.some(t => t.role === "GROWTH")).toBe(true);
     const messages = JSON.parse(
@@ -197,7 +202,7 @@ describe("VillaForge authenticated integration", () => {
     const execute = vi.fn(async (name: string) =>
       name === "github_create_branch"
         ? { result: { branch } }
-        : { result: { number: 2, url: "https://github.com/example/repo/pull/2", head: branch } }
+        : { result: { number: 2, url: "https://github.com/example/repo/pull/2", head: branch, headSha: sha } }
     );
     const result = await runAutonomousProjectWithGitHub(
       {
@@ -250,7 +255,7 @@ describe("VillaForge authenticated integration", () => {
       name === "github_create_branch"
         ? { result: { branch } }
         : name === "github_open_pull_request"
-          ? { result: { number: 3, url: "https://github.com/example/repo/pull/3", head: branch } }
+          ? { result: { number: 3, url: "https://github.com/example/repo/pull/3", head: branch, headSha: sha } }
           : { result: {} }
     );
     const result = await runAutonomousProjectWithGitHub(
@@ -295,7 +300,7 @@ describe("VillaForge authenticated integration", () => {
     const execute = vi.fn(async (name: string) =>
       name === "github_create_branch"
         ? { result: { branch: ++branches === 1 ? first : second } }
-        : { result: { number: 4, url: "https://github.com/example/repo/pull/4", head: first } }
+        : { result: { number: 4, url: "https://github.com/example/repo/pull/4", head: first, headSha: sha } }
     );
     const result = await runAutonomousProjectWithGitHub(
       {
@@ -312,6 +317,20 @@ describe("VillaForge authenticated integration", () => {
     expect(result.pullRequest?.branch).toBe(first);
     expect(execute).toHaveBeenCalledTimes(3);
     expect(result.verification?.state).toBe("not_checked");
+  });
+  it("keeps a successful page without a total count unverified", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ default_branch: "main" }))
+      .mockResolvedValueOnce(response({ sha }))
+      .mockResolvedValueOnce(response({
+        check_runs: [{
+          name: "Check, Test, Build", app: { slug: "github-actions" },
+          head_sha: sha, status: "completed", conclusion: "success",
+        }],
+      }));
+    const result = await executeGitHubTool("github_check_runs", { ref: sha }, { token: "test", fetcher });
+    expect(result).toMatchObject({ result: { total: null, complete: false } });
+    expect(assessForgeChecks(result, sha).state).toBe("not_checked");
   });
   it("pins GitHub checks to the resolved full SHA, preserving total and truncation evidence", async () => {
     const fetcher = vi
@@ -428,5 +447,69 @@ describe("VillaForge authenticated integration", () => {
         acknowledgeImpact: true,
       })
     ).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+});
+
+describe("CI after an Elite Mission hands off a Draft PR", () => {
+  const repository = "niknight1403/Agenten-Villa";
+  const branch = "agent/handed-off";
+  const missionRow = (overrides = {}) => ({
+    id: 25,
+    status: "completed",
+    input: { forge, villaContext: { repository } },
+    result: { branch, pullRequest: { branch, headSha: sha, repository } },
+    ...overrides,
+  }) as unknown as NonNullable<Awaited<ReturnType<typeof missionStore.getMissionRun>>>;
+
+  it("uses the mission owner and exact saved commit for a read-only refresh", async () => {
+    vi.stubEnv("AGENT_ADMIN_EMAIL", "");
+    vi.stubEnv("GITHUB_TOKEN", "test-token");
+    const lookup = vi.spyOn(missionStore, "getMissionRun").mockResolvedValue(missionRow());
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ default_branch: "main" }))
+      .mockResolvedValueOnce(response({ sha }))
+      .mockResolvedValueOnce(response({
+        total_count: 1,
+        check_runs: [{ name: "Check, Test, Build", app: { slug: "github-actions" }, head_sha: sha, status: "completed", conclusion: "success" }],
+      }));
+    vi.stubGlobal("fetch", fetcher);
+    try {
+      await expect(appRouter.createCaller(ctx()).agent.eliteMissionCi({ id: 25 }))
+        .resolves.toMatchObject({ state: "passed", sha, checks: 1 });
+      expect(lookup).toHaveBeenCalledWith(25, 1);
+      expect(fetcher.mock.calls.map(([url, opts]) => [String(url), opts?.method])).toEqual([
+        [`https://api.github.com/repos/${repository}`, "GET"],
+        [`https://api.github.com/repos/${repository}/commits/${sha}`, "GET"],
+        [`https://api.github.com/repos/${repository}/commits/${sha}/check-runs?per_page=100&filter=latest`, "GET"],
+      ]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("does not read GitHub for an unauthorized user, another owner's mission or a mismatched persisted repository", async () => {
+    vi.stubEnv("AGENT_ADMIN_EMAIL", "");
+    const lookup = vi.spyOn(missionStore, "getMissionRun").mockResolvedValue(undefined);
+    const fetcher = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetcher);
+    try {
+      await expect(appRouter.createCaller(ctx("user")).agent.eliteMissionCi({ id: 25 }))
+        .rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(lookup).not.toHaveBeenCalled();
+      await expect(appRouter.createCaller(ctx()).agent.eliteMissionCi({ id: 25 }))
+        .rejects.toMatchObject({ code: "NOT_FOUND" });
+      lookup.mockResolvedValue(missionRow({ result: { branch, pullRequest: { branch, headSha: sha, repository: "other/other" } } }));
+      await expect(appRouter.createCaller(ctx()).agent.eliteMissionCi({ id: 25 }))
+        .rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      expect(fetcher).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("does not mistake an unrelated success or a substituted commit for the CI gate", () => {
+    const evidence = (head: string, name: string) => ({
+      result: { ref: sha, sha: head, total: 1, complete: true, checks: [
+        { sha: head, app: "github-actions", name, status: "completed", conclusion: "success" },
+      ] },
+    });
+    expect(assessForgeChecks(evidence(sha, "auto-merge"), sha).state).toBe("not_checked");
+    expect(assessForgeChecks(evidence("b".repeat(40), "Check, Test, Build"), sha).state).toBe("not_checked");
   });
 });

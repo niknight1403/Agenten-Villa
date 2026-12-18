@@ -37,7 +37,7 @@ export type TrendAdapter = {
 
 /** Periode 'YYYY-MM' (konsistent zu billing/reach-engine). */
 export function discoveryPeriod(now = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
 /** Signale validieren: Quelle bekannt, Wert ganzzahlig >= 0, Periode korrekt. */
