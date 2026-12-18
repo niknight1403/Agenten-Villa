@@ -1,0 +1,472 @@
+{
+  "$schema": "https://free-route-hunter.local/schemas/routes-v1.json",
+  "meta": {
+    "name": "Free Route Hunter",
+    "version": "2.4.0",
+    "policy": "STRICT_FREE_ONLY",
+    "currency": "EUR",
+    "max_cost_per_request": 0,
+    "catalog_checked_at": "2026-11-29",
+    "catalog_source": "https://openrouter.ai/api/v1/models?endpoints=%2Fapi%2Fv1%2Fchat%2Fcompletions&max_price=0",
+    "catalog_filter": "prompt and completion prices are zero; text output; Chat Completions supported",
+    "quota_notice": "Provider quotas and catalog availability change. OpenRouter daily limits are provider-enforced; local RPM limits are per process.",
+    "self_optimization": {
+      "enabled": true,
+      "scoring_weights": {
+        "free_quota_health": 0.35,
+        "capability_match": 0.3,
+        "reliability_success_rate": 0.2,
+        "latency_score": 0.15
+      },
+      "rebalance_every_n_runs": 10,
+      "penalty_on_429": 0.35,
+      "penalty_on_5xx_or_timeout": 0.25,
+      "reward_on_success": 0.05
+    },
+    "last_manual_route_update": "2026-12-08",
+    "last_manual_route_source": "https://openrouter.ai/recursive/flint-v1.1%3Afree",
+    "last_manual_route_note": "Flint 1.1 replaces Flint 1.0; provider listing checked, authenticated inference not yet verified. Full API catalog timestamp remains unchanged.",
+    "independent_provider_review": "2026-12-15; Groq retired Llama defaults replaced, current Gemini free-tier documentation reviewed; account-specific live tests still required"
+  },
+  "rate_limit_rules": {
+    "global_defaults": {
+      "retry_on_status": [
+        408,
+        425,
+        429,
+        500,
+        502,
+        503,
+        504,
+        599
+      ],
+      "max_retries_per_route": 1,
+      "base_backoff_ms": 1200,
+      "max_backoff_ms": 8000,
+      "jitter_factor": 0.25,
+      "cooldown_on_exhausted_ms": 60000
+    },
+    "profiles": {
+      "openrouter_free_tier": {
+        "rpm_limit": 20,
+        "rpd_limit_reference": 50,
+        "rpd_limit_reference_after_credit_threshold": 1000,
+        "safety_margin_pct": 15,
+        "daily_limit_enforced_by": "provider"
+      },
+      "public_api_polite": {
+        "rpm_limit": 30,
+        "min_interval_ms": 250
+      },
+      "local_mcp_and_plugin": {
+        "rpm_limit": 120,
+        "min_interval_ms": 0
+      },
+      "crossref_public": {
+        "rpm_limit": 10,
+        "min_interval_ms": 1000
+      }
+    }
+  },
+  "routes": {
+    "llm": [
+      {
+        "id": "llm_openrouter_auto_free",
+        "label": "OpenRouter Free Models Router",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "openrouter/free",
+        "context_window": 200000,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "coding",
+          "tool_calling",
+          "structured_output"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 30000,
+        "priority": 1,
+        "status": "active"
+      },
+      {
+        "id": "llm_nemotron_3_5_lightning_free",
+        "label": "NVIDIA Nemotron 3.5 Lightning (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "context_window": 1000000,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 30000,
+        "priority": 2,
+        "status": "active"
+      },
+      {
+        "id": "llm_gemma_4_31b_free",
+        "label": "Google Gemma 4 31B Instruct (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "google/gemma-4-31b-it:free",
+        "context_window": 262144,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 35000,
+        "priority": 3,
+        "status": "active"
+      },
+      {
+        "id": "llm_ernie_5_5_flash_preview_free",
+        "label": "Baidu ERNIE 5.5 Flash Preview (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "context_window": 1024000,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling",
+          "structured_output"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 35000,
+        "priority": 4,
+        "status": "active"
+      },
+      {
+        "id": "llm_nemotron_3_5_super_vl_free",
+        "label": "NVIDIA Nemotron 3.5 Super VL (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "context_window": 1000000,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling",
+          "structured_output"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 35000,
+        "priority": 5,
+        "status": "active"
+      },
+      {
+        "id": "llm_nemotron_3_ultra_free",
+        "label": "NVIDIA Nemotron 3 Ultra 550B (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "context_window": 1000000,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 45000,
+        "priority": 6,
+        "status": "active"
+      },
+      {
+        "id": "llm_gemma_4_26b_free",
+        "label": "Google Gemma 4 26B A4B (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "context_window": 262144,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 35000,
+        "priority": 7,
+        "status": "active"
+      },
+      {
+        "id": "llm_nemotron_3_nano_omni_free",
+        "label": "NVIDIA Nemotron 3 Nano Omni Reasoning (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "context_window": 256000,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 35000,
+        "priority": 8,
+        "status": "active"
+      },
+      {
+        "id": "llm_particle_1_free",
+        "label": "Particle AI Particle-1 (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "particle-ai/particle-1:free",
+        "context_window": 1048576,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling",
+          "structured_output"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 35000,
+        "priority": 9,
+        "status": "active"
+      },
+      {
+        "id": "llm_liquid_lfm_3_1_7b_free",
+        "label": "LiquidAI LFM3 1.7B (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "liquid/lfm-3-1.7b:free",
+        "context_window": 262144,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "tool_calling",
+          "structured_output"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 30000,
+        "priority": 10,
+        "status": "active"
+      },
+      {
+        "id": "llm_recursive_flint_v1_1_free",
+        "label": "Recursive Flint 1.1 (Free)",
+        "kind": "llm",
+        "provider": "openrouter",
+        "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+        "auth": {
+          "type": "bearer",
+          "env_var": "OPENROUTER_API_KEY"
+        },
+        "model": "recursive/flint-v1.1:free",
+        "context_window": 262144,
+        "capabilities": [
+          "general",
+          "reasoning",
+          "coding",
+          "tool_calling"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "openrouter_free_tier",
+        "timeout_ms": 30000,
+        "priority": 11,
+        "status": "active"
+      },
+      {
+        "id": "llm_local_ollama_fallback",
+        "label": "Local Ollama fallback",
+        "kind": "llm",
+        "provider": "ollama_local",
+        "endpoint": "http://127.0.0.1:11434/api/chat",
+        "auth": {
+          "type": "none"
+        },
+        "model": "${LOCAL_FREE_MODEL:-qwen2.5:7b}",
+        "context_window": 32768,
+        "capabilities": [
+          "general",
+          "coding",
+          "offline_fallback"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "local_mcp_and_plugin",
+        "timeout_ms": 45000,
+        "priority": 12,
+        "status": "unverified_or_local"
+      }
+    ],
+    "api": [],
+    "mcp": [],
+    "plugins": [
+      {
+        "id": "plugin_json_schema_validator",
+        "label": "JSON schema validator and repair",
+        "kind": "plugin",
+        "runtime": "python_local",
+        "entrypoint": "plugins/json_validator.py:validate_and_repair",
+        "capabilities": [
+          "schema_validation",
+          "json_repair"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "local_mcp_and_plugin",
+        "timeout_ms": 3000,
+        "priority": 1,
+        "status": "active"
+      },
+      {
+        "id": "plugin_context_chunker",
+        "label": "Context budget helper",
+        "kind": "plugin",
+        "runtime": "python_local",
+        "entrypoint": "plugins/chunker.py:fit_context_window",
+        "capabilities": [
+          "context_truncation",
+          "chunking"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "local_mcp_and_plugin",
+        "timeout_ms": 3000,
+        "priority": 1,
+        "status": "active"
+      },
+      {
+        "id": "plugin_response_cache",
+        "label": "SQLite TTL response cache",
+        "kind": "plugin",
+        "runtime": "python_local",
+        "entrypoint": "plugins/cache.py:lookup_or_store",
+        "capabilities": [
+          "quota_saving",
+          "deduplication"
+        ],
+        "cost": 0,
+        "free_only": true,
+        "rate_limit_profile": "local_mcp_and_plugin",
+        "timeout_ms": 1500,
+        "priority": 1,
+        "status": "active"
+      }
+    ]
+  },
+  "fallback_chains": {
+    "default_reasoning_chain": {
+      "description": "Cache, context-budget protection, current free OpenRouter models, then local Ollama fallback.",
+      "steps": [
+        {
+          "type": "plugin",
+          "route_id": "plugin_response_cache",
+          "on_hit": "return_cached"
+        },
+        {
+          "type": "plugin",
+          "route_id": "plugin_context_chunker",
+          "target_context_tokens": 120000
+        },
+        {
+          "type": "llm_group",
+          "route_ids": [
+            "llm_openrouter_auto_free",
+            "llm_nemotron_3_5_lightning_free",
+            "llm_gemma_4_31b_free",
+            "llm_ernie_5_5_flash_preview_free",
+            "llm_nemotron_3_5_super_vl_free",
+            "llm_nemotron_3_ultra_free",
+            "llm_gemma_4_26b_free",
+            "llm_nemotron_3_nano_omni_free",
+            "llm_particle_1_free",
+            "llm_liquid_lfm_3_1_7b_free",
+            "llm_recursive_flint_v1_1_free",
+            "llm_local_ollama_fallback"
+          ],
+          "mode": "ordered_failover"
+        },
+        {
+          "type": "plugin",
+          "route_id": "plugin_json_schema_validator",
+          "on_fail": "retry_with_repair_prompt"
+        },
+        {
+          "type": "plugin",
+          "route_id": "plugin_response_cache",
+          "action": "store_result"
+        }
+      ]
+    }
+  },
+  "generator_agent": {
+    "enabled": false
+  }
+}

@@ -256,6 +256,7 @@ export default function DotWorkspace() {
               <a className={quietLink} href="#dot-builds">
                 Builds
               </a>
+              <a className={quietLink} href="/compute/index.html">GPU und Werkzeuge</a>
               <a className={quietLink} href="#dot-packs">
                 Packs
               </a>
