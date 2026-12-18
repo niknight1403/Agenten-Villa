@@ -1031,10 +1031,11 @@ async function runGitHubToolLoop(
   let selectedProvider: Provider = "openrouter";
   let nudges = 0;
   let pullRequestOpened = false;
-  let pullRequest: { number?: number; url?: string; branch?: string } | null =
+  let pullRequest: { number?: number; url?: string; branch?: string; headSha?: string; repository?: string } | null =
     null;
   let activeBranch: string | null = null;
   const branchesCreatedThisTurn = new Set<string>();
+  const handedOffBranches = new Set<string>();
 
   for (let round = 0; round <= profile.maxRounds; round += 1) {
     if (round > 0) deps.onEvent?.(`Runde ${round + 1} der Werkzeugkette läuft`);
@@ -1145,6 +1146,17 @@ async function runGitHubToolLoop(
             continue;
           }
 
+          if (input.forge &&
+              ["github_write_file", "github_open_pull_request"].includes(call.function.name) &&
+              typeof args.branch === "string" && handedOffBranches.has(args.branch)) {
+            messages.push({
+              role: "tool",
+              tool_call_id: call.id,
+              content: JSON.stringify({ ok: false, error: "Dieser Branch wurde bereits als Draft-PR übergeben. Nach der Übergabe bleibt der Missionsstand unverändert." }),
+            });
+            continue;
+          }
+
           actions += 1;
           deps.onEvent?.(`GitHub-Aktion ${actions}/${profile.maxActions}: ${call.function.name}`);
           result = await executeTool(call.function.name, args);
@@ -1171,14 +1183,19 @@ async function runGitHubToolLoop(
                   number: number;
                   url?: string;
                   head?: string;
+                  headSha?: string;
+                  repository?: string;
                 };
               }
             ).result;
             pullRequestOpened = true;
+            if (typeof args.branch === "string") handedOffBranches.add(args.branch);
             pullRequest = {
               number: prResult.number,
               url: prResult.url,
               branch: prResult.head ?? activeBranch ?? undefined,
+              headSha: prResult.headSha,
+              repository: prResult.repository,
             };
           }
         } catch (error) {
@@ -1279,11 +1296,12 @@ export async function runAutonomousProjectWithGitHub(
   let actions = result.githubActions ?? 0;
   // A final read fits INSIDE the same 24-action budget. No polling, restarts,
   // workflow changes, provider calls or fabricated execution evidence.
-  if (result.pullRequestOpened && result.branch && result.pullRequest?.branch === result.branch && actions < ELITE_LIMITS.githubActionsPerMission) {
+  const handoffSha = result.pullRequest?.headSha;
+  if (result.pullRequestOpened && result.branch && handoffSha && result.pullRequest?.branch === result.branch && actions < ELITE_LIMITS.githubActionsPerMission) {
     if (!deps.beforeFallback || await deps.beforeFallback()) {
       actions += 1;
       try {
-        verification = assessForgeChecks(await executeTool("github_check_runs", { ref: result.branch }), result.branch);
+        verification = assessForgeChecks(await executeTool("github_check_runs", { ref: handoffSha }), handoffSha);
       } catch { /* preserve honest not_checked, never hide an unverified result */ }
     }
   }

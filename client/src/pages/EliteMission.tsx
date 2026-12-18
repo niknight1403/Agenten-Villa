@@ -34,15 +34,17 @@ export default function EliteMission() {
   const [prompt, setPrompt] = useState("");
   const [forge, setForge] = useState<ForgeOptions>({ strategy: "OPTIMIZE", productReview: false, memory: [] });
   const pendingMissionKey = useRef<{ signature: string; key: string } | null>(null);
-  const [lastResult, setLastResult] = useState<{
+  const [historyId, setHistoryId] = useState<number | null>(null);
+  const [immediateResult, setLastResult] = useState<{
     answer: string;
     completed: boolean;
     branch: string | null;
     githubActions: number;
     model: string;
     verification?: ForgeVerification;
+    missionId?: number;
     pullRequest:
-      | { number?: number; url?: string; branch?: string }
+      | { number?: number; url?: string; branch?: string; headSha?: string }
       | null;
   } | null>(null);
 
@@ -68,6 +70,33 @@ export default function EliteMission() {
   const restartMutation = trpc.agent.restartInterruptedMission.useMutation({
     onError: error => toast.error(error.message),
   });
+  const historyQuery = trpc.agent.eliteMissionRun.useQuery({ id: historyId ?? 0 }, {
+    enabled: isAuthenticated && isAdmin && historyId !== null,
+    retry: false,
+  });
+  const historicalResult = historyId === null ? null : historyQuery.data?.result;
+  const lastResult = historyId === null ? immediateResult : historicalResult ? {
+    answer: historicalResult.answer,
+    completed: Boolean(historicalResult.completed),
+    branch: historicalResult.branch ?? null,
+    githubActions: historicalResult.githubActions ?? 0,
+    model: historicalResult.model,
+    verification: historicalResult.verification,
+    missionId: historyId,
+    pullRequest: historicalResult.pullRequest ?? null,
+  } : null;
+  const canRefreshCi = Boolean(lastResult?.missionId && lastResult.pullRequest?.headSha && lastResult.verification);
+  const missionCi = trpc.agent.eliteMissionCi.useQuery({ id: lastResult?.missionId ?? 0 }, {
+    enabled: isAuthenticated && isAdmin && canRefreshCi,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: query => {
+      const state = query.state.data?.state;
+      return query.state.error || query.state.dataUpdateCount >= 20 || state === "passed" || state === "failed" ? false : 15_000;
+    },
+  });
+  const verification = (canRefreshCi ? missionCi.data : undefined) ?? lastResult?.verification;
   const pendingRun = runsQuery.data?.find(run => run.idempotencyKey === pendingMissionKey.current?.key);
   const running = status?.state === "RUNNING";
   const modelReady = status?.freeRouteHunter
@@ -82,6 +111,7 @@ export default function EliteMission() {
     const signature = JSON.stringify({ objective, villaId, forge });
     if (pendingMissionKey.current?.signature !== signature)
       pendingMissionKey.current = { signature, key: crypto.randomUUID() };
+    setHistoryId(null);
     setLastResult(null);
     try {
       // Sprint 047 — Freigabepunkt: der Start löst echte GitHub-Aktionen
@@ -119,6 +149,7 @@ export default function EliteMission() {
         branch: result.branch ?? null,
         githubActions: result.githubActions ?? 0,
         model: result.model,
+        missionId: result.missionId,
         verification: result.verification,
         pullRequest: result.pullRequest ?? null,
       });
@@ -141,6 +172,7 @@ export default function EliteMission() {
     if (missionMutation.isPending || restartMutation.isPending) return;
     if (!window.confirm(`Mission #${id} erneut von vorn starten? Der vorherige Versuch kann bereits GitHub-Branches, Dateien oder einen Draft-PR verändert haben. Prüfe diese Änderungen zuerst. Dieser neue Versuch kann weitere Modellaufrufe und GitHub-Aktionen auslösen.`)) return;
     try {
+      setHistoryId(null);
       const result = await restartMutation.mutateAsync({ id, acknowledgeExternalChanges: true });
       if (result.stopped) {
         setLastResult({ answer: result.answer, completed: false, branch: null,
@@ -151,7 +183,7 @@ export default function EliteMission() {
         return;
       }
       setLastResult({ answer: result.answer, completed: Boolean(result.completed), branch: result.branch ?? null,
-        githubActions: result.githubActions ?? 0, model: result.model, verification: result.verification, pullRequest: result.pullRequest ?? null });
+        githubActions: result.githubActions ?? 0, model: result.model, missionId: result.missionId, verification: result.verification, pullRequest: result.pullRequest ?? null });
       pendingMissionKey.current = null;
       await runsQuery.refetch();
       toast.info(result.completed ? "Neuer Versuch als Draft-PR vorbereitet." : "Neuer Versuch beendet; Ergebnis prüfen.");
@@ -423,10 +455,12 @@ export default function EliteMission() {
           </aside>
         </section>
 
-        {lastResult?.verification && <section className="mt-6 rounded-2xl border border-slate-700 bg-slate-900 p-5" aria-label="VillaForge CI-Befund">
-          <h2 className="font-semibold">CI-Befund: {lastResult.verification.state}</h2>
-          <p className="mt-2 text-sm text-slate-300">{lastResult.verification.detail}</p>
-          {lastResult.verification.sha && <p className="mt-1 break-all text-xs text-slate-500">Commit {lastResult.verification.sha}, {lastResult.verification.checks} Checks</p>}
+        {verification && <section className="mt-6 rounded-2xl border border-slate-700 bg-slate-900 p-5" aria-label="VillaForge CI-Befund">
+          <h2 className="font-semibold">CI-Befund: {verification.state}</h2>
+          <p className="mt-2 text-sm text-slate-300">{verification.detail}</p>
+          {verification.sha && <p className="mt-1 break-all text-xs text-slate-500">Übergebener Commit {verification.sha}, {verification.checks} Checks</p>}
+          {canRefreshCi && <button type="button" className="mt-2 min-h-11 text-sm text-cyan-300" disabled={missionCi.isFetching} onClick={() => void missionCi.refetch()}>CI erneut prüfen</button>}
+          {canRefreshCi && missionCi.isError && <p role="status" className="text-sm text-amber-300">Aktuelle CI-Daten nicht verfügbar. Oben steht der letzte bekannte Befund.</p>}
           <p className="mt-2 text-xs text-slate-500">Draft-PR vorbereitet bedeutet nicht: Anwendung vollständig live geprüft.</p>
         </section>}
 
@@ -448,10 +482,16 @@ export default function EliteMission() {
           <ul className="mt-4 space-y-2">
             {runsQuery.data?.map(run => <li key={run.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700/70 bg-slate-950/50 px-4 py-3 text-sm">
               <span>Mission #{run.id} · {run.status} · Versuch {run.attempt}</span>
+              {run.status === "completed" && <button type="button" disabled={missionMutation.isPending || restartMutation.isPending || (historyId === run.id && historyQuery.isFetching)} onClick={() => {
+                if (historyId === run.id) void historyQuery.refetch();
+                else setHistoryId(run.id);
+              }} className="min-h-11 rounded-lg border border-cyan-400/40 px-3 text-cyan-200 disabled:opacity-50">Bericht öffnen</button>}
               {run.status === "interrupted" && <button type="button" disabled={!ready || missionMutation.isPending || restartMutation.isPending} onClick={() => restartRun(run.id)} className="rounded-lg border border-amber-400/50 px-3 py-2 text-amber-200 disabled:opacity-50">Nach Prüfung erneut starten</button>}
             </li>)}
           </ul>
           </QueryState>
+          {historyId !== null && historyQuery.isPending && <p role="status" className="mt-3 text-sm text-slate-400">Missionsbericht wird geladen.</p>}
+          {historyId !== null && historyQuery.isError && <p role="status" className="mt-3 text-sm text-amber-300">Missionsbericht nicht verfügbar.</p>}
           <p className="mt-4 text-xs leading-5 text-amber-200/90">Ein Neustart beginnt den Auftrag von vorn. Vorherige GitHub-Aktionen können schon ausgeführt worden sein; kontrolliere Branches und Draft-PRs vor der Bestätigung.</p>
         </section>
 

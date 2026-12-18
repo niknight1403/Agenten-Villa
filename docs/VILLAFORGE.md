@@ -20,7 +20,7 @@ This is a native adaptation of useful concepts, not a second Hub server or a who
 
 The existing `completed` field means a Draft PR was prepared. It does NOT mean that all application features, production integrations or Android devices were tested. `verification` separately reports a point-in-time observation of CI for the specified commit; it is not a deployment or live-device certification. Replaying a completed request returns the original evidence, not a refreshed CI result.
 
-There is no continuous monitoring or automatic repair daemon in this integration. If CI is pending/failed/unavailable, the result states that explicitly. A new or restarted external mission still follows the existing explicit restart and idempotency rules.
+A Forge mission cannot write again to a branch after its Draft PR handoff. Elite Mission Control follows the handed-off commit while the result is open (including reopening it from the mission history) (up to 20 reads at 15-second intervals). It stops on a terminal result or a fetch error and also offers a manual refresh. The read uses the saved owner, repository and exact Draft PR head; it never restarts the mission or upgrades a moving branch to green. A passed result also requires the Agenten-Villa CI job `Check, Test, Build` from GitHub Actions; a repository without that check remains unverified. Reports without a stored head cannot be refreshed. There is no background repair daemon. If CI is pending/failed/unavailable, the result states that explicitly. A new or restarted external mission still follows the existing explicit restart and idempotency rules.
 
 ## Intentionally not imported
 

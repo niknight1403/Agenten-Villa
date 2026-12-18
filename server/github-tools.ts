@@ -214,7 +214,7 @@ export function createGitHubClient(deps: GitHubDependencies = {}) {
       if (!sha) throw new GitHubToolError("INVALID", "GitHub lieferte keinen gültigen Commit für die CI-Prüfung.");
       const data = await request<any>("GET", `/commits/${sha}/check-runs?per_page=100&filter=latest`);
       const rows = Array.isArray(data.check_runs) ? data.check_runs : [];
-      return { tool: name, result: { ref, sha, total: data.total_count ?? rows.length, complete: (data.total_count ?? rows.length) === rows.length, checks: rows.map((row: any) => ({ name: row.name, sha: row.head_sha ?? null, status: row.status, conclusion: row.conclusion ?? null, startedAt: row.started_at ?? null, completedAt: row.completed_at ?? null, url: row.html_url ?? row.details_url ?? null })) } };
+      return { tool: name, result: { ref, sha, total: data.total_count ?? rows.length, complete: (data.total_count ?? rows.length) === rows.length, checks: rows.map((row: any) => ({ name: row.name, app: row.app?.slug ?? null, sha: row.head_sha ?? null, status: row.status, conclusion: row.conclusion ?? null, startedAt: row.started_at ?? null, completedAt: row.completed_at ?? null, url: row.html_url ?? row.details_url ?? null })) } };
     }
     if (name === "github_create_issue") {
       const row = await request<any>("POST", "/issues", { title: args.title, body: args.body });
@@ -247,7 +247,7 @@ export function createGitHubClient(deps: GitHubDependencies = {}) {
     if (name === "github_open_pull_request") {
       if (!agentBranch(args.branch) || args.branch === defaultBranch) throw new GitHubToolError("INVALID", "Pull Requests dürfen ausschließlich von agent/*-Branches zum Default-Branch eröffnet werden.");
       const row = await request<any>("POST", "/pulls", { title: args.title, body: args.body, head: args.branch, base: defaultBranch, draft: true });
-      return { tool: name, result: { number: row.number, title: row.title, url: row.html_url, draft: row.draft, base: defaultBranch, head: args.branch } };
+      return { tool: name, result: { number: row.number, title: row.title, url: row.html_url, draft: row.draft, base: defaultBranch, head: row.head?.ref ?? args.branch, headSha: row.head?.sha, repository } };
     }
     throw new GitHubToolError("INVALID", "Unbekanntes GitHub-Werkzeug.");
   }

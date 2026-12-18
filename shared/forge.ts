@@ -226,6 +226,7 @@ export function assessForgeChecks(
     r.ref !== expectedRef ||
     typeof r.sha !== "string" ||
     !/^[a-f0-9]{40}$/i.test(r.sha) ||
+    (/^[a-f0-9]{40}$/i.test(expectedRef) && r.sha !== expectedRef) ||
     r.complete !== true ||
     !Array.isArray(r.checks) ||
     r.total !== r.checks.length ||
@@ -236,9 +237,14 @@ export function assessForgeChecks(
     status?: unknown;
     conclusion?: unknown;
     sha?: unknown;
+    name?: unknown;
+    app?: unknown;
   }>;
   if (checks.some(c => !c || typeof c !== "object" || c.sha !== r.sha))
     return unknown;
+  if (/^[a-f0-9]{40}$/i.test(expectedRef) &&
+      !checks.some(c => c.name === "Check, Test, Build" && c.app === "github-actions"))
+    return { ...unknown, detail: "Der CI-Job „Check, Test, Build“ ist für den übergebenen Commit noch nicht belegt." };
   const base = { sha: r.sha, checks: checks.length };
   if (
     checks.some(

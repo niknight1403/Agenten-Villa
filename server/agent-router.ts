@@ -1,5 +1,5 @@
 import { hunterEvidence, hunterSelected } from "./free-route-hunter";
-import { buildForgePlan, forgeOptionsSchema } from "../shared/forge";
+import { assessForgeChecks, buildForgePlan, forgeOptionsSchema } from "../shared/forge";
 import { workforceDirective } from "../shared/villa-workforce";
 import { TRPCError } from "@trpc/server";
 import { consumeAdminMutation } from "./admin-rate-limit";
@@ -90,6 +90,7 @@ const MAX_TURNS_PER_WINDOW = 12;
 const CREDENTIAL_CHECK_WINDOW_MS = 15 * 60 * 1000;
 const MAX_CREDENTIAL_CHECKS = 5;
 const credentialChecks = new Map<number, { start: number; count: number }>();
+const missionCiUsage = new Map<number, { start: number; count: number }>();
 const githubUsage = new Map<number, { start: number; count: number }>();
 const GITHUB_WINDOW_MS = 60 * 60 * 1000;
 const MAX_GITHUB_TURNS_PER_WINDOW = 12;
@@ -1063,6 +1064,28 @@ export const agentRouter = router({
           createdAt: run.createdAt, updatedAt: run.updatedAt, finishedAt: run.finishedAt };
       } catch (error) { mapAgentError(error); }
     }),
+  eliteMissionCi: protectedProcedure.input(z.object({ id: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      requireAdmin(ctx.user);
+        consumeInWindow(missionCiUsage, ctx.user.id, 24, 5 * 60_000, "Zu viele CI-Abfragen. Bitte später erneut prüfen.");
+      try {
+        const run = await getMissionRun(input.id, ctx.user.id);
+        if (!run) throw new TRPCError({ code: "NOT_FOUND", message: "Mission nicht gefunden." });
+        const result = run.result as EliteOutput | null;
+        const pr = result?.pullRequest;
+        const saved = run.input as SavedMissionInput;
+        const target = villaRepositoryToToolTarget(saved.villaContext?.repository);
+        const expectedRepository = target?.repository ?? GITHUB_REPOSITORY;
+        if (run.status !== "completed" || !pr?.headSha ||
+            !/^[a-f0-9]{40}$/.test(pr.headSha) ||
+            pr.repository?.toLowerCase() !== expectedRepository.toLowerCase() ||
+            pr.branch !== result?.branch || !saved.forge) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Kein fest zugeordneter Commit aus dieser VillaForge-Übergabe." });
+        }
+        const evidence = await executeGitHubTool("github_check_runs", { ref: pr.headSha }, target);
+        return assessForgeChecks(evidence, pr.headSha);
+      } catch (error) { mapAgentError(error); }
+    }),
   restartInterruptedMission: protectedProcedure.input(z.object({
     id: z.number().int().positive(),
     acknowledgeExternalChanges: z.literal(true),
@@ -1375,6 +1398,7 @@ export function resetAgentRouterForTests() {
   usage.clear();
   credentialChecks.clear();
   githubUsage.clear();
+  missionCiUsage.clear();
 }
 
 export function getAdminSystemPromptForTests() {
