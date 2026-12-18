@@ -157,12 +157,12 @@ export function resetLLMProvidersForTests(): void {
 
 const COOLDOWNS = new Map<string, number>();
 const COOLDOWN_MS = 5 * 60 * 1000;
-const FAILOVER_STATUS = [402, 429, 503];
+const FAILOVER_STATUS = [401, 402, 403, 408, 429, 500, 502, 503, 504];
 
 function isAvailable(p: LLMProvider): boolean {
   const key = p.apiKey();
-  if (!key && p.name !== "ollama") return false;
   if (p.isEnabled && !p.isEnabled()) return false;
+  if (!key && p.name !== "ollama") return false;
   const until = COOLDOWNS.get(p.name) ?? 0;
   return Date.now() > until;
 }
@@ -221,7 +221,8 @@ export async function fetchWithFallback(
         method: "POST",
         headers,
         body: JSON.stringify(body),
-        ...(strict ? { redirect: "error", signal: AbortSignal.timeout(25_000) } : {}),
+        ...(strict ? { redirect: "error" as const } : {}),
+        signal: AbortSignal.timeout(strict ? 25_000 : provider.name === "ollama" ? 120_000 : 30_000),
       });
 
       if (response.ok) {
@@ -255,8 +256,8 @@ export function assertAnyApiKey() {
     if (hunterConfig() || hunterLocalFallback()) return;
     throw new Error("Free Route Hunter ist nicht vollständig konfiguriert.");
   }
-  const hasKey = registeredProviders.some((p) => !!p.apiKey() || p.name === "ollama" && p.isEnabled?.());
+  const hasKey = registeredProviders.some(isAvailable);
   if (!hasKey) {
-    throw new Error("Kein LLM-API-Key konfiguriert (BUILT_IN_FORGE_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY, GEMINI_API_KEY oder OLLAMA_API_KEY + OLLAMA_BASE_URL)");
+    throw new Error("Kein LLM-API-Key oder lokaler Ollama-Endpunkt konfiguriert (Cloud-API-Key oder OLLAMA_BASE_URL)");
   }
 }
